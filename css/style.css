@@ -150,6 +150,29 @@ button, input, select, textarea {
   color: var(--accent-cyan);
   background: rgba(56, 189, 248, 0.14);
   border: 1px solid rgba(56, 189, 248, 0.36);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.version-badge:hover {
+  background: rgba(56, 189, 248, 0.28);
+}
+
+.version-badge:active {
+  transform: scale(0.95);
+}
+
+.update-banner {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.45);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.2), rgba(56, 189, 248, 0.2));
+  color: #d1fae5;
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
 }
 
 .brand-subtitle {

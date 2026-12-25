@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.0.2';
+  const APP_VERSION = '1.0.3';
   const APP_BUILD_DATE = '25.12.2026';
 
   const STORAGE = {
@@ -561,6 +561,43 @@
     showToast(`„${app.title}“ zum Welt-Board hinzugefügt ✓`);
   });
 
+  async function forceReloadNewestVersion() {
+    showToast('🔄 Prüfe & lade neueste Version…');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+        await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+      }
+    } catch {}
+    const u = new URL(window.location.href);
+    u.searchParams.set('reload', String(Date.now()));
+    window.location.replace(u.toString());
+  }
+
+  async function checkForUpdateQuietly() {
+    try {
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const v = await res.json();
+      if (v && v.version && v.version !== APP_VERSION) {
+        const banner = document.getElementById('update-banner');
+        const txt = document.getElementById('update-version-text');
+        if (txt) txt.textContent = `v${v.version}`;
+        if (banner) banner.hidden = false;
+      }
+    } catch {}
+  }
+
+  el.versionBadge?.addEventListener('click', forceReloadNewestVersion);
+  el.footerVersion?.addEventListener('click', forceReloadNewestVersion);
+  if (el.footerVersion) el.footerVersion.style.cursor = 'pointer';
+  document.getElementById('update-banner')?.addEventListener('click', forceReloadNewestVersion);
+
   /* ---- Bootstrap ---- */
   function init() {
     el.versionBadge.textContent = `v${APP_VERSION}`;
@@ -576,6 +613,7 @@
     }, 60000);
 
     renderAll();
+    checkForUpdateQuietly();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
