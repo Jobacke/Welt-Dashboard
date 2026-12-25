@@ -1,0 +1,18 @@
+{
+  "name": "Welt-Board · vjbackhaus.de",
+  "short_name": "Welt",
+  "description": "Das dritte Dashboard für Himmel-Radar, Projekt-Atlas, Live-3D-Globus, Zeitreise-Jukebox, Zeitreise-Lupe, Klang-Cockpit & 3D-Werkbank.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#060913",
+  "theme_color": "#060913",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icons/welt.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

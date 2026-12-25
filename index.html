@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Welt-Board · vjbackhaus.de</title>
+  <meta name="description" content="Das dritte Dashboard für Himmel-Radar, Projekt-Atlas, Live-3D-Globus, Zeitreise-Jukebox, Zeitreise-Lupe, Klang-Cockpit &amp; 3D-Werkbank." />
+  <meta name="theme-color" content="#060913" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Welt" />
+  <link rel="manifest" href="manifest.webmanifest?v=1" />
+  <link rel="icon" type="image/svg+xml" href="icons/welt.svg" />
+  <link rel="apple-touch-icon" href="icons/welt.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=100" />
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('welt_board_theme') || 'dark';
+      document.documentElement.dataset.theme = savedTheme;
+      document.getElementById('meta-theme-color')?.setAttribute('content', savedTheme === 'light' ? '#f2f5fb' : '#060913');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- Top Navigation Bar -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img src="icons/welt.svg" alt="Welt-Board Logo" class="brand-logo" />
+          <span class="brand-pulse"></span>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-title">Welt<span class="brand-title-suffix">-Board</span></span>
+            <span class="version-badge" id="app-version-badge" title="Aktuelle Version (Tippen zum Update-Check)">v1.0.0</span>
+          </div>
+          <span class="brand-subtitle">Himmel, Erde &amp; Staunen · vjbackhaus.de</span>
+        </div>
+      </div>
+
+      <!-- Center Live Clock (wie Aufgaben- & Freizeit-Board) -->
+      <div class="header-clock-card" aria-label="Aktuelle Uhrzeit">
+        <div class="clock-date" id="live-date">Freitag, 25. Dez. 2026</div>
+        <div class="clock-main-row">
+          <div class="clock-side-meta">
+            <span class="kw-badge" id="kw-badge">KW 52</span>
+            <span class="clock-tz">MEZ</span>
+          </div>
+          <div class="clock-time-wrap">
+            <span class="clock-time" id="live-time">--:--</span>
+            <span class="clock-seconds" id="live-seconds">:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Board-Wechsler, Tab/Cockpit, Theme -->
+      <div class="top-actions">
+        <nav class="board-switcher" aria-label="Zwischen Boards wechseln">
+          <a href="https://aufgaben.vjbackhaus.de/" class="switch-pill" title="Aufgaben-Board (RD &amp; Vital)">
+            <span>🧭</span><span class="switch-label">Aufgaben</span>
+          </a>
+          <a href="https://freizeit.vjbackhaus.de/" class="switch-pill" title="Freizeit-Board (Mopped, Rad &amp; Zuhause)">
+            <span>🌿</span><span class="switch-label">Freizeit</span>
+          </a>
+        </nav>
+
+        <div class="segmented-control" role="group" aria-label="Öffnungsmodus">
+          <button type="button" class="seg-btn active" data-launch-mode="tab" title="In neuem Tab öffnen">Tab</button>
+          <button type="button" class="seg-btn" data-launch-mode="cockpit" title="Im integrierten Cockpit öffnen">Cockpit</button>
+        </div>
+
+        <button type="button" class="icon-btn" id="theme-toggle" title="Design wechseln (Dark / Light)" aria-label="Design wechseln">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="dashboard-main">
+    <!-- Top Widgets: Live Kosmos-Lage + Welt-Ideen Notizblock -->
+    <section class="top-widgets-grid">
+      <!-- 1. Live Kosmos- & Welt-Lage -->
+      <article class="glass-panel kosmos-card" aria-label="Live Kosmos-Lage">
+        <div class="widget-top-row">
+          <div class="widget-title-group">
+            <span class="widget-badge">🌌 Kosmos- &amp; Welt-Lage</span>
+            <span class="live-status-pill" id="kosmos-status">Live</span>
+          </div>
+          <span class="widget-loc">📍 Neubiberg · Live</span>
+        </div>
+
+        <div class="kosmos-metrics">
+          <div class="kosmos-stat">
+            <span class="kosmos-label">🛰️ ISS Entfernung</span>
+            <strong class="kosmos-val" id="w-iss-dist">— km</strong>
+            <span class="kosmos-sub" id="w-iss-sub">Lädt Umlaufbahn…</span>
+          </div>
+          <div class="kosmos-stat">
+            <span class="kosmos-label">🌌 Polarlicht (NOAA)</span>
+            <strong class="kosmos-val" id="w-kp-val">Kp —</strong>
+            <span class="kosmos-sub" id="w-kp-sub">Erdmagnetfeld</span>
+          </div>
+          <div class="kosmos-stat">
+            <span class="kosmos-label">🌍 Weltzeit</span>
+            <strong class="kosmos-val" id="w-world-ny">--:--</strong>
+            <span class="kosmos-sub" id="w-world-tyo">NYC · Tokio --:--</span>
+          </div>
+        </div>
+
+        <div class="widget-footer-row">
+          <span class="widget-tip" id="kosmos-tip">Himmel, Erde, Geschichte &amp; Klang — dein persönliches Staunen-Cockpit.</span>
+          <a href="https://radar.vjbackhaus.de/" target="_blank" rel="noopener" class="cta-pill" id="cta-open-radar">✈️ Himmel-Radar</a>
+        </div>
+      </article>
+
+      <!-- 2. Welt-Ideen & Merkliste -->
+      <article class="glass-panel notes-card" aria-label="Welt-Ideen Merkliste">
+        <div class="widget-top-row">
+          <span class="widget-badge violet">✨ Projekt-Notizen &amp; Wünsche</span>
+          <span class="saved-hint" id="notes-status">Gespeichert</span>
+        </div>
+        <textarea
+          id="welt-notes"
+          class="notes-input"
+          rows="3"
+          placeholder="Notiere hier neue Ideen, Wünsche für den 3D-Globus, die Jukebox oder spannende Orte…"
+        ></textarea>
+      </article>
+    </section>
+
+    <!-- Apps Section -->
+    <section class="apps-section" aria-label="Welt-Apps &amp; Projekte">
+      <div class="apps-toolbar">
+        <div class="apps-cat-tabs" id="cat-tabs" role="tablist">
+          <button type="button" class="apps-cat-tab active" data-cat="all">Alle</button>
+          <button type="button" class="apps-cat-tab" data-cat="himmel">🌍 Himmel &amp; Erde</button>
+          <button type="button" class="apps-cat-tab" data-cat="zeit">📻 Zeit &amp; Klang</button>
+          <button type="button" class="apps-cat-tab" data-cat="studio">🔬 Studio &amp; Atlas</button>
+        </div>
+
+        <div class="apps-toolbar-right">
+          <button type="button" class="toolbar-btn" id="btn-add-app" title="Eigene Web-App zum Welt-Board hinzufügen">＋ App</button>
+          <button type="button" class="apps-sort-btn" id="toggle-reorder-btn" aria-pressed="false" title="Reihenfolge ändern">
+            <span>⇄</span><span class="sort-label">Sortieren</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bento-grid" id="apps-grid"></div>
+    </section>
+
+    <!-- Footer with Mandatory Visible Version -->
+    <footer class="dashboard-footer">
+      <span>Welt-Board · <strong id="footer-version">v1.0.0</strong></span>
+      <span>·</span>
+      <span id="footer-date">Stand 25.12.2026</span>
+      <span>·</span>
+      <a href="https://aufgaben.vjbackhaus.de/" class="footer-link">Aufgaben</a>
+      <span>·</span>
+      <a href="https://freizeit.vjbackhaus.de/" class="footer-link">Freizeit</a>
+      <span>·</span>
+      <a href="https://atlas.vjbackhaus.de/" class="footer-link">Projekt-Atlas</a>
+    </footer>
+  </main>
+
+  <!-- Floating Bottom Dock (Active Apps) -->
+  <nav class="floating-dock" id="floating-dock" aria-label="Schnellstart-Dock">
+    <div class="dock-inner" id="dock-inner"></div>
+  </nav>
+
+  <!-- Integrated Split-Cockpit Drawer (especially handy for iPhone Standalone PWA) -->
+  <aside class="cockpit-drawer" id="cockpit-drawer" hidden aria-label="Integriertes App-Cockpit">
+    <div class="cockpit-header">
+      <button type="button" class="cockpit-back-btn" id="cockpit-back-btn">‹ Welt</button>
+      <span class="cockpit-title" id="cockpit-title">App</span>
+      <a href="#" target="_blank" rel="noopener" class="cockpit-ext-btn" id="cockpit-ext-btn">↗ Tab</a>
+    </div>
+    <iframe id="cockpit-frame" class="cockpit-frame" title="Eingebettete App" allow="geolocation; fullscreen"></iframe>
+  </aside>
+
+  <!-- Add Custom App Modal -->
+  <div class="modal-backdrop" id="add-app-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="add-app-title">
+      <div class="modal-header">
+        <h2 id="add-app-title">＋ Eigene Kachel ins Welt-Board</h2>
+        <button type="button" class="close-btn" id="btn-close-add-modal" aria-label="Schließen">×</button>
+      </div>
+      <form id="add-app-form" class="modal-form">
+        <div class="two-col">
+          <label>
+            <span>Icon (Emoji)</span>
+            <input type="text" id="new-app-icon" value="✨" maxlength="4" required />
+          </label>
+          <label>
+            <span>Kategorie</span>
+            <select id="new-app-cat">
+              <option value="himmel">🌍 Himmel &amp; Erde</option>
+              <option value="zeit">📻 Zeit &amp; Klang</option>
+              <option value="studio">🔬 Studio &amp; Atlas</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          <span>Name</span>
+          <input type="text" id="new-app-title" placeholder="z. B. Live-3D-Globus" required />
+        </label>
+        <label>
+          <span>URL (leer lassen für „In Vorbereitung“)</span>
+          <input type="url" id="new-app-url" placeholder="https://… .vjbackhaus.de/" />
+        </label>
+        <label>
+          <span>Kurzbeschreibung</span>
+          <input type="text" id="new-app-desc" placeholder="Was macht diese App besonders?" />
+        </label>
+        <div class="modal-actions">
+          <button type="submit" class="cta-pill">Hinzufügen</button>
+          <button type="button" class="toolbar-btn" id="btn-cancel-add">Abbrechen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/app.js?v=100"></script>
+</body>
+</html>
