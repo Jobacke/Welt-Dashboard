@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=101" />
+  <link rel="stylesheet" href="css/style.css?v=102" />
   <script>
     try {
       const savedTheme = localStorage.getItem('welt_board_theme') || 'dark';
@@ -38,7 +38,7 @@
         <div class="brand-text">
           <div class="brand-title-row">
             <span class="brand-title">Welt<span class="brand-title-suffix">-Board</span></span>
-            <span class="version-badge" id="app-version-badge" title="Aktuelle Version (Tippen zum Update-Check)">v1.0.1</span>
+            <span class="version-badge" id="app-version-badge" title="Aktuelle Version (Tippen zum Update-Check)">v1.0.2</span>
           </div>
           <span class="brand-subtitle">Himmel, Erde &amp; Staunen · vjbackhaus.de</span>
         </div>
@@ -114,7 +114,7 @@
 
         <div class="widget-footer-row">
           <span class="widget-tip" id="kosmos-tip">Himmel, Erde, Geschichte &amp; Klang — dein persönliches Staunen-Cockpit.</span>
-          <a href="https://radar.vjbackhaus.de/" target="_blank" rel="noopener" class="cta-pill" id="cta-open-radar">✈️ Himmel-Radar</a>
+          <button type="button" class="cta-pill" id="cta-open-radar">✈️ Himmel-Radar</button>
         </div>
       </article>
 
@@ -156,7 +156,7 @@
 
     <!-- Footer with Mandatory Visible Version -->
     <footer class="dashboard-footer">
-      <span>Welt-Board · <strong id="footer-version">v1.0.1</strong></span>
+      <span>Welt-Board · <strong id="footer-version">v1.0.2</strong></span>
       <span>·</span>
       <span id="footer-date">Stand 25.12.2026</span>
       <span>·</span>
@@ -180,7 +180,7 @@
       <span class="cockpit-title" id="cockpit-title">App</span>
       <a href="#" target="_blank" rel="noopener" class="cockpit-ext-btn" id="cockpit-ext-btn">↗ Tab</a>
     </div>
-    <iframe id="cockpit-frame" class="cockpit-frame" title="Eingebettete App" allow="geolocation; fullscreen"></iframe>
+    <iframe id="cockpit-frame" class="cockpit-frame" title="Eingebettete App" allow="geolocation *; fullscreen; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
   </aside>
 
   <!-- Add Custom App Modal -->
@@ -228,6 +228,6 @@
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/app.js?v=101"></script>
+  <script src="js/app.js?v=102"></script>
 </body>
 </html>

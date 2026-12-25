@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "date": "2026-12-25",
   "name": "Welt-Board",
-  "notes": "Hochauflösende PNG Home-Screen-Icons (180x180, 192x192, 512x512) für iPhone & Mac ergänzt (statt SVG-Monogramm)"
+  "notes": "Himmel-Radar (inkl. Kosmos-Lage-Button) und Board-Wechsel öffnen auf dem iPhone jetzt sauber in der nativen Web-App im Cockpit (inkl. GPS-Freigabe)"
 }

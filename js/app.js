@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.0.1';
+  const APP_VERSION = '1.0.2';
   const APP_BUILD_DATE = '25.12.2026';
 
   const STORAGE = {
@@ -120,8 +120,11 @@
   ];
 
   /* ---- State ---- */
+  const defaultLaunch = localStorage.getItem(STORAGE.launchMode) ||
+    ((/iPhone|iPod/i.test(navigator.userAgent || '') || window.navigator.standalone === true) ? 'cockpit' : 'tab');
+
   const state = {
-    launchMode: localStorage.getItem(STORAGE.launchMode) || 'tab',
+    launchMode: defaultLaunch,
     activeCat: 'all',
     sortMode: false,
     customApps: loadCustomApps(),
@@ -319,7 +322,7 @@
       showToast(`${app.title} ist als Nächstes geplant ✨`);
       return;
     }
-    if (state.launchMode === 'cockpit' || isStandalonePWA()) {
+    if (state.launchMode === 'cockpit' || isStandalonePWA() || isPhoneDevice()) {
       el.cockpitTitle.textContent = app.title;
       el.cockpitExtBtn.href = target;
       el.cockpitFrame.src = target;
@@ -490,6 +493,31 @@
     el.cockpitDrawer.hidden = true;
     el.cockpitFrame.src = 'about:blank';
   });
+
+  // Top Kosmos-Lage CTA öffnet Himmel-Radar ebenfalls direkt im nativen Web-App-Cockpit
+  document.getElementById('cta-open-radar')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const radar = getAllApps().find((a) => a.id === 'himmel-radar');
+    launchApp(radar);
+  });
+
+  // Im iOS Standalone PWA-Modus auch Board-Wechsel (Aufgaben / Freizeit) ohne Safari-Sheet öffnen
+  if (isStandalonePWA()) {
+    document.querySelectorAll('.board-switcher a.switch-pill').forEach((link) => {
+      link.addEventListener('click', (ev) => {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+        ev.preventDefault();
+        if (window.self !== window.top) {
+          try { window.parent.postMessage({ type: 'board-switch-close' }, '*'); } catch {}
+          return;
+        }
+        el.cockpitTitle.textContent = link.textContent.trim();
+        el.cockpitExtBtn.href = link.href;
+        el.cockpitFrame.src = link.href;
+        el.cockpitDrawer.hidden = false;
+      });
+    });
+  }
 
   // Notes persistence
   el.notes.value = localStorage.getItem(STORAGE.notes) || '';
