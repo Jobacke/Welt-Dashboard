@@ -1,4 +1,4 @@
-const CACHE_NAME = 'welt-board-v1.0.0';
+const CACHE_NAME = 'welt-board-v1.0.1';
 const ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,12 @@ const ASSETS = [
   './js/app.js',
   './manifest.webmanifest',
   './version.json',
+  './apple-touch-icon.png',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './icons/welt.svg',
+  './icons/radar.png',
   './icons/radar.svg',
   './icons/atlas.svg'
 ];

@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.0.1';
   const APP_BUILD_DATE = '25.12.2026';
 
   const STORAGE = {
@@ -24,7 +24,7 @@
       title: 'Himmel-Radar',
       domain: 'radar.vjbackhaus.de',
       url: 'https://radar.vjbackhaus.de/',
-      iconImg: 'icons/radar.svg',
+      iconImg: 'icons/radar.png',
       iconEmoji: '✈️',
       category: 'himmel',
       categoryLabel: 'Himmel · Live-Radar',

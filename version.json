@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "date": "2026-12-25",
   "name": "Welt-Board",
-  "notes": "Erstveröffentlichung: Drittes Dashboard (welt.vjbackhaus.de) für Himmel-Radar, Projekt-Atlas, Live-3D-Globus, Zeitreise-Jukebox & weitere Staunen-Projekte inkl. Live-Kosmos-Lage"
+  "notes": "Hochauflösende PNG Home-Screen-Icons (180x180, 192x192, 512x512) für iPhone & Mac ergänzt (statt SVG-Monogramm)"
 }
