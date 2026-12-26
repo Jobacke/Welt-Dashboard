@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.3.1';
   const APP_BUILD_DATE = '26.12.2026';
 
   const STORAGE = {
@@ -66,19 +66,6 @@
       quickActions: [
         { label: '📻 Jukebox starten', url: './jukebox/' }
       ]
-    },
-    {
-      id: 'werkbank-3d',
-      title: 'Hologramm-3D-Werkbank',
-      domain: 'In Vorbereitung',
-      url: '',
-      iconEmoji: '🔬',
-      category: 'studio',
-      categoryLabel: 'Studio · 3D-Modelle',
-      accent: '#22d3ee',
-      status: 'planned',
-      description: 'Interaktiver 3D-Schaukasten für .stl/.glb-Modelle mit Live-Schnitt-Ebene, Maß-Telemetrie & Carbon/Alu/Hologramm-Look.',
-      quickActions: []
     }
   ];
 
