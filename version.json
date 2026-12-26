@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "date": "2026-12-26",
-  "notes": "Live-3D-Globus v1.2.0 mit separater übersichtlicher Reiseliste (📋 Liste), klarem Zurück-zum-Globus-Button & iPhone-Layout-Fix"
+  "notes": "Projekt-Atlas-Kachel aus dem Welt-Board entfernt (bleibt im Aufgaben-Board & Footer-Link); 6 Welt-Projekte in 2 sauberen Reihen"
 }

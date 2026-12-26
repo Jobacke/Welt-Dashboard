@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.2.1';
   const APP_BUILD_DATE = '26.12.2026';
 
   const STORAGE = {
@@ -33,23 +33,6 @@
       description: 'Live-Flugzeuge, Münchner Luftrettung (Christoph 1 Harlaching & München 1 Großhadern), ISS-Tracker & Polarlicht für jeden beliebigen Ort.',
       quickActions: [
         { label: '✈️ Live öffnen', url: 'https://radar.vjbackhaus.de/' }
-      ]
-    },
-    {
-      id: 'projekt-atlas',
-      title: 'Projekt-Atlas',
-      domain: 'atlas.vjbackhaus.de',
-      url: 'https://atlas.vjbackhaus.de/',
-      iconImg: 'icons/atlas.svg',
-      iconEmoji: '🗺️',
-      category: 'studio',
-      categoryLabel: 'Ökosystem · Landkarte',
-      accent: '#a78bfa',
-      status: 'live',
-      desktopOnly: true,
-      description: 'Interaktive Dark-Cockpit Informations-Landkarte für alle Web-Apps, Mac-Hintergrunddienste, Apple-Kurzbefehle & neuen Ideen.',
-      quickActions: [
-        { label: '🗺️ Whiteboard', url: 'https://atlas.vjbackhaus.de/' }
       ]
     },
     {
