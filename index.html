@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=103" />
+  <link rel="stylesheet" href="css/style.css?v=104" />
   <script>
     try {
       const savedTheme = localStorage.getItem('welt_board_theme') || 'dark';
@@ -38,7 +38,7 @@
         <div class="brand-text">
           <div class="brand-title-row">
             <span class="brand-title">Welt<span class="brand-title-suffix">-Board</span></span>
-            <span class="version-badge" id="app-version-badge" role="button" tabindex="0" title="Tippen zum Prüfen &amp; Laden neuer Versionen">v1.0.3</span>
+            <span class="version-badge" id="app-version-badge" role="button" tabindex="0" title="Tippen zum Prüfen &amp; Laden neuer Versionen">v1.0.4</span>
           </div>
           <span class="brand-subtitle">Himmel, Erde &amp; Staunen · vjbackhaus.de</span>
         </div>
@@ -59,16 +59,18 @@
         </div>
       </div>
 
-      <!-- Right Controls: Board-Wechsler, Tab/Cockpit, Theme -->
+      <!-- Board-Wechsler (eigene saubere Zeile am iPhone, inline am Mac) -->
+      <nav class="board-switcher" aria-label="Zwischen Boards wechseln">
+        <a href="https://aufgaben.vjbackhaus.de/" class="switch-pill switch-aufgaben" title="Aufgaben-Board (RD &amp; Vital)">
+          <span>🧭</span><span class="switch-label">Aufgaben</span>
+        </a>
+        <a href="https://freizeit.vjbackhaus.de/" class="switch-pill switch-freizeit" title="Freizeit-Board (Mopped, Rad &amp; Zuhause)">
+          <span>🌿</span><span class="switch-label">Freizeit</span>
+        </a>
+      </nav>
+
+      <!-- Right Controls: Tab/Cockpit, Theme -->
       <div class="top-actions">
-        <nav class="board-switcher" aria-label="Zwischen Boards wechseln">
-          <a href="https://aufgaben.vjbackhaus.de/" class="switch-pill" title="Aufgaben-Board (RD &amp; Vital)">
-            <span>🧭</span><span class="switch-label">Aufgaben</span>
-          </a>
-          <a href="https://freizeit.vjbackhaus.de/" class="switch-pill" title="Freizeit-Board (Mopped, Rad &amp; Zuhause)">
-            <span>🌿</span><span class="switch-label">Freizeit</span>
-          </a>
-        </nav>
 
         <div class="segmented-control" role="group" aria-label="Öffnungsmodus">
           <button type="button" class="seg-btn active" data-launch-mode="tab" title="In neuem Tab öffnen">Tab</button>
@@ -161,7 +163,7 @@
 
     <!-- Footer with Mandatory Visible Version -->
     <footer class="dashboard-footer">
-      <span>Welt-Board · <strong id="footer-version">v1.0.3</strong></span>
+      <span>Welt-Board · <strong id="footer-version">v1.0.4</strong></span>
       <span>·</span>
       <span id="footer-date">Stand 25.12.2026</span>
       <span>·</span>
@@ -233,6 +235,6 @@
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/app.js?v=103"></script>
+  <script src="js/app.js?v=104"></script>
 </body>
 </html>
