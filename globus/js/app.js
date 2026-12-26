@@ -6,8 +6,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const APP_VERSION = window.GLOBUS_VERSION || '1.0.0';
+const APP_VERSION = window.GLOBUS_VERSION || '1.1.0';
+const DATA_SCHEMA = window.GLOBUS_DATA_SCHEMA || 2;
 const STORAGE_KEY = 'globus_trips_v1';
+const SCHEMA_KEY = 'globus_trips_schema';
 const HOME = window.GLOBUS_HOME || {
   name: 'München / Neubiberg',
   country: 'Deutschland',
@@ -100,6 +102,12 @@ const el = {
   tripList: document.getElementById('tripList'),
   sunMetaText: document.getElementById('sunMetaText'),
 
+  quickAddForm: document.getElementById('quickAddForm'),
+  quickCatSwitch: document.getElementById('quickCatSwitch'),
+  quickAddInput: document.getElementById('quickAddInput'),
+  btnQuickAdd: document.getElementById('btnQuickAdd'),
+  quickAddHint: document.getElementById('quickAddHint'),
+
   tripModal: document.getElementById('tripModal'),
   tripModalTitle: document.getElementById('tripModalTitle'),
   btnCloseTripModal: document.getElementById('btnCloseTripModal'),
@@ -130,6 +138,7 @@ const el = {
 const state = {
   trips: loadTrips(),
   activeFilter: 'all', // 'all' | 'dienst' | 'privat'
+  quickAddCat: 'dienst',
   searchQuery: '',
   selectedTripId: null,
   showArcs: true,
@@ -147,14 +156,32 @@ const state = {
 
 /* ---- Storage & Geo Utilities ---- */
 function loadTrips() {
+  const defaults = structuredClone(window.GLOBUS_DEFAULT_TRIPS || []);
   try {
+    const savedSchema = Number(localStorage.getItem(SCHEMA_KEY) || '0');
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        if (savedSchema >= DATA_SCHEMA) {
+          return parsed;
+        }
+        // Migrate from v1.0.0 example trips to v1.1.0 real baseline while keeping custom user additions
+        const userCustom = parsed.filter((t) => t && !t.isExample && !String(t.id || '').startsWith('ex-'));
+        const existingKeys = new Set(defaults.map((t) => `${t.category}:${t.name.toLowerCase()}`));
+        const merged = [...defaults];
+        userCustom.forEach((t) => {
+          const key = `${t.category}:${String(t.name || '').toLowerCase()}`;
+          if (!existingKeys.has(key)) merged.unshift(t);
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        localStorage.setItem(SCHEMA_KEY, String(DATA_SCHEMA));
+        return merged;
+      }
     }
+    localStorage.setItem(SCHEMA_KEY, String(DATA_SCHEMA));
   } catch {}
-  return structuredClone(window.GLOBUS_DEFAULT_TRIPS || []);
+  return defaults;
 }
 
 function saveTrips() {
@@ -766,22 +793,25 @@ function syncLabelPool() {
     lat: HOME.lat,
     lon: HOME.lon,
     r: 1.045,
+    prio: 800,
     onClick: () => {
       flyToLatLon(HOME.lat, HOME.lon, 2.2);
       showToast(`🏠 Heimatbasis: ${HOME.name}`);
     }
   });
 
-  // Visible trip labels
+  // Visible trip labels (prioritize selected & distant landmarks so dense clusters de-clutter cleanly)
   getFilteredTrips().forEach((trip) => {
     const isPriv = trip.category === 'privat';
     const isSel = trip.id === state.selectedTripId;
+    const distKm = haversineKm(HOME.lat, HOME.lon, Number(trip.lat), Number(trip.lon));
     desired.set(trip.id, {
       text: `${isPriv ? '🌴' : '💼'} ${trip.name}`,
       cls: `globe-label ${isPriv ? 'priv' : 'biz'}${isSel ? ' selected' : ''}`,
       lat: Number(trip.lat),
       lon: Number(trip.lon),
       r: isSel ? 1.068 : 1.048,
+      prio: isSel ? 1000 : Math.min(750, Math.round(distKm / 15) + (isPriv ? 45 : 0)),
       onClick: () => selectTrip(trip.id, true)
     });
   });
@@ -794,6 +824,7 @@ function syncLabelPool() {
       lat: state.iss.latitude,
       lon: state.iss.longitude,
       r: 1.09,
+      prio: 900,
       onClick: () => {
         flyToLatLon(state.iss.latitude, state.iss.longitude, 2.35);
         showToast(`🛰️ ISS · ${Math.round(state.iss.altitude)} km Höhe · ${Math.round(state.iss.velocity).toLocaleString('de-DE')} km/h`);
@@ -828,6 +859,7 @@ function syncLabelPool() {
     entry.node.textContent = cfg.text;
     entry.worldPos = latLonToVec3(cfg.lat, cfg.lon, cfg.r);
     entry.unitPos = entry.worldPos.clone().normalize();
+    entry.prio = cfg.prio || 100;
     entry.onClick = cfg.onClick;
   }
 }
@@ -845,6 +877,8 @@ function updateProjectedLabels() {
   const h = el.globeStage.clientHeight;
   _camDir.copy(camera.position).normalize();
 
+  // Gather visible candidates and sort by priority so dense European pins never pile up
+  const candidates = [];
   for (const entry of labelPool.values()) {
     const facing = entry.unitPos.dot(_camDir);
     if (facing < 0.14) {
@@ -858,16 +892,39 @@ function updateProjectedLabels() {
     }
     const sx = (_projVec.x * 0.5 + 0.5) * w;
     const sy = (-_projVec.y * 0.5 + 0.5) * h;
-
     if (sx < -40 || sx > w + 40 || sy < -30 || sy > h + 30) {
       entry.node.style.display = 'none';
       continue;
     }
+    candidates.push({ entry, sx, sy, facing, prio: entry.prio || 100 });
+  }
 
-    entry.node.style.display = 'block';
-    entry.node.style.left = `${sx.toFixed(1)}px`;
-    entry.node.style.top = `${sy.toFixed(1)}px`;
-    entry.node.style.opacity = Math.min(1, (facing - 0.14) * 4.5).toFixed(2);
+  candidates.sort((a, b) => b.prio - a.prio);
+
+  const placed = [];
+  const minDx = 76;
+  const minDy = 22;
+
+  for (const item of candidates) {
+    const mustShow = item.prio >= 900;
+    let collides = false;
+    if (!mustShow) {
+      for (let i = 0; i < placed.length; i++) {
+        if (Math.abs(item.sx - placed[i].sx) < minDx && Math.abs(item.sy - placed[i].sy) < minDy) {
+          collides = true;
+          break;
+        }
+      }
+    }
+    if (collides) {
+      item.entry.node.style.display = 'none';
+      continue;
+    }
+    placed.push(item);
+    item.entry.node.style.display = 'block';
+    item.entry.node.style.left = `${item.sx.toFixed(1)}px`;
+    item.entry.node.style.top = `${item.sy.toFixed(1)}px`;
+    item.entry.node.style.opacity = Math.min(1, (item.facing - 0.14) * 4.5).toFixed(2);
   }
 }
 
@@ -1218,6 +1275,105 @@ async function runGeoSearch() {
   }
 }
 
+async function lookupPlaceNominatim(query) {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&addressdetails=1&accept-language=de&q=${encodeURIComponent(query)}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const hits = await res.json();
+  if (!Array.isArray(hits) || hits.length === 0) return null;
+  const hit = hits[0];
+  const addr = hit.address || {};
+  const shortName = addr.city || addr.town || addr.village || addr.municipality || addr.island || addr.state || hit.display_name.split(',')[0].trim();
+  const country = addr.country || hit.display_name.split(',').slice(-1)[0].trim();
+  return {
+    name: shortName,
+    country,
+    lat: Number(hit.lat),
+    lon: Number(hit.lon)
+  };
+}
+
+async function runQuickAdd(ev) {
+  ev.preventDefault();
+  const raw = el.quickAddInput.value.trim();
+  if (!raw) return;
+
+  const queries = raw.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+  if (!queries.length) return;
+
+  const cat = state.quickAddCat;
+  el.btnQuickAdd.disabled = true;
+  el.quickAddInput.disabled = true;
+
+  const added = [];
+  const skipped = [];
+  const failed = [];
+  let lastAddedId = null;
+
+  for (let i = 0; i < queries.length; i++) {
+    const q = queries[i];
+    el.quickAddHint.textContent = `🔍 Suche „${q}“ (${i + 1}/${queries.length})…`;
+    try {
+      const place = await lookupPlaceNominatim(q);
+      if (!place || !Number.isFinite(place.lat) || !Number.isFinite(place.lon)) {
+        failed.push(q);
+        continue;
+      }
+      const dup = state.trips.find(
+        (t) => t.category === cat && t.name.toLowerCase() === place.name.toLowerCase()
+      );
+      if (dup) {
+        skipped.push(place.name);
+        lastAddedId = dup.id;
+        continue;
+      }
+      const id = `trip-${Date.now().toString(36)}-${i}`;
+      state.trips.unshift({
+        id,
+        name: place.name,
+        country: place.country,
+        category: cat,
+        year: cat === 'privat' ? 'Privat' : 'Dienst',
+        lat: Number(place.lat.toFixed(4)),
+        lon: Number(place.lon.toFixed(4)),
+        notes: `Schnell nachgetragen (${cat === 'privat' ? 'Privatreise' : 'Dienstreise'}).`,
+        isExample: false
+      });
+      added.push(place.name);
+      lastAddedId = id;
+    } catch {
+      failed.push(q);
+    }
+    if (i < queries.length - 1) {
+      await new Promise((r) => setTimeout(r, 380));
+    }
+  }
+
+  el.btnQuickAdd.disabled = false;
+  el.quickAddInput.disabled = false;
+  el.quickAddHint.textContent = 'Enter = sofort pinnen · Mehrere Orte mit Komma trennen';
+
+  if (added.length > 0) {
+    saveTrips();
+    el.quickAddInput.value = '';
+    if (state.activeFilter !== 'all' && state.activeFilter !== cat) {
+      state.activeFilter = 'all';
+      el.tripFilterGroup.querySelectorAll('[data-filter]').forEach((b) =>
+        b.classList.toggle('active', b.dataset.filter === 'all')
+      );
+    }
+    updateStatsAndCounts();
+    selectTrip(lastAddedId, true);
+    const icon = cat === 'privat' ? '🌴' : '💼';
+    showToast(`${icon} ${added.length === 1 ? `„${added[0]}“ gepinnt ✓` : `${added.length} Orte gepinnt: ${added.join(', ')}`}`);
+  } else if (skipped.length > 0) {
+    if (lastAddedId) selectTrip(lastAddedId, true);
+    showToast(`ℹ️ Bereits eingetragen: ${skipped.join(', ')}`);
+  } else if (failed.length > 0) {
+    showToast(`⚠️ Ort nicht gefunden: ${failed.join(', ')}`);
+  }
+}
+
 /* ==========================================================================
    World Clocks, Sun Scrubber & Cinema Mode
    ========================================================================== */
@@ -1437,6 +1593,16 @@ function bindEvents() {
     }
   });
 
+  // Quick-Add Bar (Instant 1-line & multi-city destination entry)
+  el.quickCatSwitch?.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-quick-cat]');
+    if (!btn) return;
+    state.quickAddCat = btn.dataset.quickCat;
+    el.quickCatSwitch.querySelectorAll('[data-quick-cat]').forEach((b) => b.classList.toggle('active', b === btn));
+    el.quickAddForm?.classList.toggle('is-priv', state.quickAddCat === 'privat');
+  });
+  el.quickAddForm?.addEventListener('submit', runQuickAdd);
+
   // Search & Trip List Selection
   el.tripSearchInput.addEventListener('input', () => {
     state.searchQuery = el.tripSearchInput.value;
@@ -1523,6 +1689,7 @@ function bindEvents() {
       );
     }
 
+    updateStatsAndCounts();
     selectTrip(id, true);
     showToast(`${category === 'privat' ? '🌴' : '💼'} „${payload.name}“ auf dem Globus gespeichert ✓`);
   });
@@ -1565,24 +1732,29 @@ function bindEvents() {
   });
 
   el.btnClearExamples.addEventListener('click', () => {
-    state.trips = state.trips.filter((t) => !t.isExample);
+    state.trips = [];
     state.selectedTripId = null;
     saveTrips();
     el.backupModal.hidden = true;
     refreshAllUI();
-    showToast('🧹 Beispiel-Reisen entfernt — bereit für deine Ziele');
+    showToast('🧹 Liste geleert — über „Stamm-Reisen wiederherstellen“ jederzeit rückgängig');
   });
 
   el.btnRestoreExamples.addEventListener('click', () => {
-    const existingIds = new Set(state.trips.map((t) => t.id));
+    const existingKeys = new Set(state.trips.map((t) => `${t.category}:${t.name.toLowerCase()}`));
     const defaults = structuredClone(window.GLOBUS_DEFAULT_TRIPS || []);
+    let addedCount = 0;
     defaults.forEach((d) => {
-      if (!existingIds.has(d.id)) state.trips.push(d);
+      const k = `${d.category}:${d.name.toLowerCase()}`;
+      if (!existingKeys.has(k)) {
+        state.trips.push(d);
+        addedCount += 1;
+      }
     });
     saveTrips();
     el.backupModal.hidden = true;
     refreshAllUI();
-    showToast('↺ Beispiel-Reisen wiederhergestellt');
+    showToast(`↺ ${addedCount > 0 ? `${addedCount} Stamm-Reisen ergänzt ✓` : 'Alle 64 Stamm-Reisen sind bereits vorhanden ✓'}`);
   });
 }
 

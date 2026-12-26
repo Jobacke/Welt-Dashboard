@@ -1,6 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "date": "2026-12-26",
-  "name": "Live-3D-Globus",
-  "notes": "Erstveröffentlichung: Interaktive 3D-Erde mit Echtzeit-Tag/Nacht-Grenze, Nachtlichtern, getrennten Dienstreisen & Privatreisen (3D-Pins & Bögen), Live-ISS, USGS-Erdbeben und Kino-Modus"
+  "notes": "45 Dienstreisen + 19 Privatreisen (inkl. Moppedtagebuch-Analyse 2025/26), Blitz-Nachtrag für spontane Orte & smarte 3D-Label-Entzerrung"
 }

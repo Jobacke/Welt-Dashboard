@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css?v=100">
+  <link rel="stylesheet" href="./css/style.css?v=110">
   <script type="importmap">
     {
       "imports": {
@@ -36,7 +36,7 @@
           <div class="brand-text">
             <div class="brand-title-line">
               <h1>Live-3D-Globus</h1>
-              <span class="version-badge" id="headerVersion" role="button" tabindex="0" title="Tippen zum Prüfen &amp; sofortigen Neuladen">v1.0.0</span>
+              <span class="version-badge" id="headerVersion" role="button" tabindex="0" title="Tippen zum Prüfen &amp; sofortigen Neuladen">v1.1.0</span>
             </div>
             <p class="brand-sub" id="statsLine">Echtzeit Tag/Nacht · Dienstreisen &amp; Privatreisen</p>
           </div>
@@ -176,6 +176,22 @@
           </div>
         </section>
 
+        <!-- Quick-Add Bar for instant destination entry -->
+        <form class="quick-add-box" id="quickAddForm" autocomplete="off">
+          <div class="quick-add-top">
+            <span class="quick-add-title">⚡ Schnell nachtragen</span>
+            <div class="quick-cat-switch" id="quickCatSwitch" role="group" aria-label="Kategorie für Schnell-Nachtrag">
+              <button type="button" class="qcat-btn biz active" data-quick-cat="dienst">💼 Dienst</button>
+              <button type="button" class="qcat-btn priv" data-quick-cat="privat">🌴 Privat</button>
+            </div>
+          </div>
+          <div class="quick-add-row">
+            <input type="text" id="quickAddInput" placeholder="Ort(e) eintippen (z. B. Rom, Oslo, Kapstadt)…" aria-label="Ort oder mehrere Orte kommagetrennt nachtragen">
+            <button type="submit" class="action-btn primary small" id="btnQuickAdd" title="Sofort auf dem 3D-Globus pinnen">＋</button>
+          </div>
+          <div class="quick-add-hint" id="quickAddHint">Enter = sofort pinnen · Mehrere Orte mit Komma trennen</div>
+        </form>
+
         <!-- Search Travel List -->
         <div class="list-search-wrap">
           <input type="search" id="tripSearchInput" placeholder="Reiseziel, Land oder Jahr suchen…" aria-label="Reiseziele durchsuchen">
@@ -192,7 +208,7 @@
         <span class="status-dot"></span>
         <span>Live-3D-Globus</span>
         <span class="sep">·</span>
-        <strong id="footerVersion" role="button" tabindex="0" title="Tippen zum sofortigen Neuladen">v1.0.0</strong>
+        <strong id="footerVersion" role="button" tabindex="0" title="Tippen zum sofortigen Neuladen">v1.1.0</strong>
         <span class="sep hide-sm">·</span>
         <span class="hide-sm" id="sunMetaText">Echte Tag/Nacht-Grenze aktiv</span>
       </div>
@@ -289,8 +305,8 @@
           <input type="file" id="inputImportTrips" accept=".json,application/json" hidden>
         </label>
         <hr class="modal-divider">
-        <button type="button" class="action-btn danger full-width" id="btnClearExamples">🧹 Beispiel-Reisen entfernen (leer starten)</button>
-        <button type="button" class="action-btn full-width" id="btnRestoreExamples">↺ Beispiel-Reisen wiederherstellen</button>
+        <button type="button" class="action-btn full-width" id="btnRestoreExamples">↺ Stamm-Reisen (64 Ziele) wiederherstellen / ergänzen</button>
+        <button type="button" class="action-btn danger full-width" id="btnClearExamples">🧹 Alle Reiseziele leeren</button>
       </div>
     </div>
   </div>
@@ -298,7 +314,7 @@
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./js/data.js?v=100"></script>
-  <script type="module" src="./js/app.js?v=100"></script>
+  <script src="./js/data.js?v=110"></script>
+  <script type="module" src="./js/app.js?v=110"></script>
 </body>
 </html>
