@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css?v=111">
+  <link rel="stylesheet" href="./css/style.css?v=120">
   <script type="importmap">
     {
       "imports": {
@@ -37,19 +37,23 @@
           <div class="brand-text">
             <div class="brand-title-line">
               <h1>Live-3D-Globus</h1>
-              <span class="version-badge" id="headerVersion" role="button" tabindex="0" title="Tippen zum Prüfen &amp; sofortigen Neuladen">v1.1.1</span>
+              <span class="version-badge" id="headerVersion" role="button" tabindex="0" title="Tippen zum Prüfen &amp; sofortigen Neuladen">v1.2.0</span>
             </div>
             <p class="brand-sub" id="statsLine">Echtzeit Tag/Nacht · Dienstreisen &amp; Privatreisen</p>
           </div>
         </div>
 
         <div class="topbar-actions">
+          <button type="button" class="action-btn list-toggle-btn" id="btnOpenList" title="Übersichtliche Reiseliste separat öffnen">
+            <span>📋</span><span class="keep-label">Liste</span>
+          </button>
+
           <button type="button" class="action-btn primary" id="btnAddTrip" title="Neues Reiseziel auf dem 3D-Globus eintragen">
             <span>＋</span><span class="btn-label">Reiseziel</span>
           </button>
 
           <button type="button" class="action-btn" id="btnTogglePanel" title="Reise-Cockpit ein-/ausblenden">
-            <span>🧳</span><span class="btn-label">Reisen</span>
+            <span>🧳</span><span class="btn-label">Cockpit</span>
           </button>
 
           <button type="button" class="action-btn" id="btnCinemaMode" title="Kino-Modus (nur die rotierende 3D-Erde mit Uhrzeit)">
@@ -124,7 +128,8 @@
       <!-- Side Travel & Telemetry Cockpit -->
       <aside class="side-panel" id="sidePanel" aria-label="Reiseziele und Live-Infos">
         <div class="panel-header">
-          <h2>🧳 Meine Reiseziele</h2>
+          <button type="button" class="back-globe-pill" id="btnPanelBackGlobe" title="Zurück zum 3D-Globus">← 🌍 Globus</button>
+          <h2>🧳 Reise-Cockpit</h2>
           <button type="button" class="close-btn" id="btnClosePanel" aria-label="Panel schließen">×</button>
         </div>
 
@@ -201,6 +206,40 @@
         <!-- Grouped Destinations List -->
         <div class="trip-list" id="tripList"></div>
       </aside>
+
+      <!-- Dedicated Fullscreen Travel List View (Separate & Clean) -->
+      <section class="travel-list-view" id="travelListView" hidden aria-label="Übersichtliche Reiseliste">
+        <div class="tlv-header">
+          <button type="button" class="back-globe-pill prominent" id="btnListBackGlobe">← 🌍 Globus</button>
+          <div class="tlv-title-group">
+            <h2>📋 Meine Reiseliste</h2>
+            <span class="tlv-subtitle" id="tlvSubtitle">0 Reiseziele</span>
+          </div>
+          <button type="button" class="action-btn primary small" id="btnListAddTrip">＋ Neu</button>
+        </div>
+
+        <div class="tlv-controls">
+          <div class="tlv-tabs" id="tlvCatTabs" role="tablist">
+            <button type="button" class="pill active" data-tlv-cat="all">🌍 Alle (<span id="tlvCntAll">0</span>)</button>
+            <button type="button" class="pill pill-biz" data-tlv-cat="dienst">💼 Dienstreisen (<span id="tlvCntBiz">0</span>)</button>
+            <button type="button" class="pill pill-priv" data-tlv-cat="privat">🌴 Privatreisen (<span id="tlvCntPriv">0</span>)</button>
+          </div>
+          <div class="tlv-tools">
+            <input type="search" id="tlvSearchInput" placeholder="Ort, Land oder Notiz filtern…" aria-label="Reiseliste durchsuchen">
+            <select id="tlvSortSelect" aria-label="Sortierung">
+              <option value="alpha">Sort: A–Z</option>
+              <option value="country">Sort: Land</option>
+              <option value="dist-desc">Sort: Weiteste zuerst</option>
+              <option value="dist-asc">Sort: Nächste zuerst</option>
+              <option value="recent">Sort: Zuletzt eingetragen</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tlv-stats-strip" id="tlvStatsStrip"></div>
+
+        <div class="tlv-body" id="tlvBody"></div>
+      </section>
     </main>
 
     <!-- Footer with Mandatory Visible Version -->
@@ -209,7 +248,7 @@
         <span class="status-dot"></span>
         <span>Live-3D-Globus</span>
         <span class="sep">·</span>
-        <strong id="footerVersion" role="button" tabindex="0" title="Tippen zum sofortigen Neuladen">v1.1.1</strong>
+        <strong id="footerVersion" role="button" tabindex="0" title="Tippen zum sofortigen Neuladen">v1.2.0</strong>
         <span class="sep hide-sm">·</span>
         <span class="hide-sm" id="sunMetaText">Echte Tag/Nacht-Grenze aktiv</span>
       </div>
@@ -315,7 +354,7 @@
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./js/data.js?v=111"></script>
-  <script type="module" src="./js/app.js?v=111"></script>
+  <script src="./js/data.js?v=120"></script>
+  <script type="module" src="./js/app.js?v=120"></script>
 </body>
 </html>

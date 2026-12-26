@@ -1,5 +1,5 @@
 {
-  "version": "1.1.2",
+  "version": "1.2.0",
   "date": "2026-12-26",
-  "notes": "Cockpit-Header auf iOS fixiert + postMessage-Rücksprung von Himmel-Radar (v1.0.11) & Live-3D-Globus (v1.1.1) zu Welt-Board"
+  "notes": "Live-3D-Globus v1.2.0 mit separater übersichtlicher Reiseliste (📋 Liste), klarem Zurück-zum-Globus-Button & iPhone-Layout-Fix"
 }

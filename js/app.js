@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.1.2';
+  const APP_VERSION = '1.2.0';
   const APP_BUILD_DATE = '26.12.2026';
 
   const STORAGE = {

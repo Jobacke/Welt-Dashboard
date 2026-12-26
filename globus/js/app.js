@@ -37,6 +37,7 @@ const el = {
   headerVersion: document.getElementById('headerVersion'),
   footerVersion: document.getElementById('footerVersion'),
   statsLine: document.getElementById('statsLine'),
+  btnOpenList: document.getElementById('btnOpenList'),
   btnAddTrip: document.getElementById('btnAddTrip'),
   btnTogglePanel: document.getElementById('btnTogglePanel'),
   btnCinemaMode: document.getElementById('btnCinemaMode'),
@@ -75,7 +76,21 @@ const el = {
   btnExitCinema: document.getElementById('btnExitCinema'),
 
   sidePanel: document.getElementById('sidePanel'),
+  btnPanelBackGlobe: document.getElementById('btnPanelBackGlobe'),
   btnClosePanel: document.getElementById('btnClosePanel'),
+
+  travelListView: document.getElementById('travelListView'),
+  btnListBackGlobe: document.getElementById('btnListBackGlobe'),
+  btnListAddTrip: document.getElementById('btnListAddTrip'),
+  tlvSubtitle: document.getElementById('tlvSubtitle'),
+  tlvCatTabs: document.getElementById('tlvCatTabs'),
+  tlvCntAll: document.getElementById('tlvCntAll'),
+  tlvCntBiz: document.getElementById('tlvCntBiz'),
+  tlvCntPriv: document.getElementById('tlvCntPriv'),
+  tlvSearchInput: document.getElementById('tlvSearchInput'),
+  tlvSortSelect: document.getElementById('tlvSortSelect'),
+  tlvStatsStrip: document.getElementById('tlvStatsStrip'),
+  tlvBody: document.getElementById('tlvBody'),
   statBizCount: document.getElementById('statBizCount'),
   statBizKm: document.getElementById('statBizKm'),
   statPrivCount: document.getElementById('statPrivCount'),
@@ -140,6 +155,10 @@ const state = {
   activeFilter: 'all', // 'all' | 'dienst' | 'privat'
   quickAddCat: 'dienst',
   searchQuery: '',
+  listViewOpen: false,
+  tlvCat: 'all',
+  tlvSort: 'alpha',
+  tlvQuery: '',
   selectedTripId: null,
   showArcs: true,
   showLabels: true,
@@ -1173,14 +1192,18 @@ function renderDetailCard() {
   el.detNotes.hidden = !trip.notes;
 }
 
-function selectTrip(tripId, fly = true) {
+function selectTrip(tripId, fly = true, { closeOverlaysOnMobile = false } = {}) {
   const trip = state.trips.find((t) => t.id === tripId);
   if (!trip) return;
   state.selectedTripId = tripId;
 
-  // On narrow screens, open panel if closed so user sees detail card
-  if (window.innerWidth <= 960 && el.sidePanel.hidden) {
-    el.sidePanel.hidden = false;
+  if (state.listViewOpen) {
+    setTravelListOpen(false);
+  }
+  if (closeOverlaysOnMobile && window.innerWidth <= 960 && !el.sidePanel.hidden) {
+    el.sidePanel.hidden = true;
+    syncViewButtons();
+    setTimeout(resizeRenderer, 40);
   }
 
   renderTripList();
@@ -1191,7 +1214,144 @@ function selectTrip(tripId, fly = true) {
     const distKm = haversineKm(HOME.lat, HOME.lon, Number(trip.lat), Number(trip.lon));
     const camDist = distKm > 4000 ? 2.45 : 1.95;
     flyToLatLon(Number(trip.lat), Number(trip.lon), camDist);
+    if (window.innerWidth <= 960 && el.sidePanel.hidden) {
+      const icon = trip.category === 'privat' ? '🌴' : '💼';
+      showToast(`${icon} ${trip.name} (${trip.country}) · ${formatKm(distKm)}`);
+    }
   }
+}
+
+function syncViewButtons() {
+  el.btnOpenList?.classList.toggle('active', state.listViewOpen);
+  el.btnTogglePanel?.classList.toggle('panel-active', !el.sidePanel.hidden && !state.listViewOpen);
+}
+
+function setTravelListOpen(open) {
+  state.listViewOpen = Boolean(open);
+  if (el.travelListView) el.travelListView.hidden = !state.listViewOpen;
+  if (state.listViewOpen) {
+    renderTravelListView();
+  } else {
+    setTimeout(resizeRenderer, 40);
+  }
+  syncViewButtons();
+}
+
+function sortTripsArray(items, sortKey) {
+  const arr = [...items];
+  if (sortKey === 'recent') return arr;
+  if (sortKey === 'alpha') {
+    return arr.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  }
+  if (sortKey === 'country') {
+    return arr.sort((a, b) =>
+      (a.country || '').localeCompare(b.country || '', 'de') ||
+      a.name.localeCompare(b.name, 'de')
+    );
+  }
+  if (sortKey === 'dist-desc') {
+    return arr.sort((a, b) =>
+      haversineKm(HOME.lat, HOME.lon, Number(b.lat), Number(b.lon)) -
+      haversineKm(HOME.lat, HOME.lon, Number(a.lat), Number(a.lon))
+    );
+  }
+  if (sortKey === 'dist-asc') {
+    return arr.sort((a, b) =>
+      haversineKm(HOME.lat, HOME.lon, Number(a.lat), Number(a.lon)) -
+      haversineKm(HOME.lat, HOME.lon, Number(b.lat), Number(b.lon))
+    );
+  }
+  return arr;
+}
+
+function renderTravelListView() {
+  if (!el.travelListView) return;
+
+  const allBiz = state.trips.filter((t) => t.category === 'dienst');
+  const allPriv = state.trips.filter((t) => t.category === 'privat');
+  const bizKm = allBiz.reduce((acc, t) => acc + haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon)), 0);
+  const privKm = allPriv.reduce((acc, t) => acc + haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon)), 0);
+  const countries = new Set(state.trips.map((t) => (t.country || '').trim().toLowerCase()).filter(Boolean));
+
+  el.tlvCntAll.textContent = String(state.trips.length);
+  el.tlvCntBiz.textContent = String(allBiz.length);
+  el.tlvCntPriv.textContent = String(allPriv.length);
+  el.tlvSubtitle.textContent = `${state.trips.length} Reiseziele · ${countries.size} Länder`;
+
+  el.tlvStatsStrip.innerHTML = `
+    <span class="tlv-stat-chip biz">💼 Dienstreisen: <strong>${allBiz.length}</strong> (${formatKm(bizKm)})</span>
+    <span class="tlv-stat-chip priv">🌴 Privatreisen: <strong>${allPriv.length}</strong> (${formatKm(privKm)})</span>
+    <span class="tlv-stat-chip total">🌍 Länder: <strong>${countries.size}</strong></span>
+  `;
+
+  const q = state.tlvQuery.trim().toLowerCase();
+  const matchQuery = (t) => {
+    if (!q) return true;
+    return `${t.name} ${t.country} ${t.year || ''} ${t.notes || ''}`.toLowerCase().includes(q);
+  };
+
+  const biz = sortTripsArray(allBiz.filter(matchQuery), state.tlvSort);
+  const priv = sortTripsArray(allPriv.filter(matchQuery), state.tlvSort);
+
+  const renderCards = (items, isPriv) => {
+    if (!items.length) {
+      return '<div class="trip-group-head" style="padding:12px;">Keine Einträge für diesen Filter.</div>';
+    }
+    return items
+      .map((t) => {
+        const dist = haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon));
+        const flightHrs = dist / 820;
+        const flightStr = flightHrs < 1
+          ? `${Math.max(15, Math.round(flightHrs * 60))} Min.`
+          : `${flightHrs.toFixed(1).replace('.', ',')} Std.`;
+        return `
+          <article class="tlv-card ${isPriv ? 'priv' : 'biz'}">
+            <div class="tlv-card-main" data-tlv-fly="${escapeHtml(t.id)}">
+              <div class="tlv-card-title">${escapeHtml(t.name)}</div>
+              <div class="tlv-card-meta">
+                <span>${escapeHtml(t.country)}</span>
+                <span>·</span>
+                <span>📏 ${formatKm(dist)}</span>
+                <span>·</span>
+                <span>✈️ ~${flightStr}</span>
+                ${t.year ? `<span>·</span><span>📅 ${escapeHtml(t.year)}</span>` : ''}
+              </div>
+              ${t.notes ? `<div class="tlv-card-note">${escapeHtml(t.notes)}</div>` : ''}
+            </div>
+            <div class="tlv-card-actions">
+              <button type="button" class="tlv-mini-btn fly" data-tlv-fly="${escapeHtml(t.id)}" title="Auf dem 3D-Globus anfliegen">🌍 Zeigen</button>
+              <button type="button" class="tlv-mini-btn" data-tlv-edit="${escapeHtml(t.id)}" title="Bearbeiten">✏️</button>
+              <button type="button" class="tlv-mini-btn del" data-tlv-del="${escapeHtml(t.id)}" title="Löschen">🗑️</button>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  };
+
+  const showBiz = state.tlvCat === 'all' || state.tlvCat === 'dienst';
+  const showPriv = state.tlvCat === 'all' || state.tlvCat === 'privat';
+  const singleCol = !(showBiz && showPriv);
+
+  let html = `<div class="tlv-columns${singleCol ? ' single-col' : ''}">`;
+  if (showBiz) {
+    html += `
+      <section class="tlv-section">
+        <div class="tlv-section-head">💼 Dienstreisen <span>${biz.length} Ziele</span></div>
+        ${renderCards(biz, false)}
+      </section>
+    `;
+  }
+  if (showPriv) {
+    html += `
+      <section class="tlv-section">
+        <div class="tlv-section-head priv">🌴 Privatreisen <span>${priv.length} Ziele</span></div>
+        ${renderCards(priv, true)}
+      </section>
+    `;
+  }
+  html += '</div>';
+  el.tlvBody.innerHTML = html;
 }
 
 function refreshAllUI() {
@@ -1199,6 +1359,9 @@ function refreshAllUI() {
   renderTripList();
   renderDetailCard();
   rebuildTrips3D();
+  if (state.listViewOpen) {
+    renderTravelListView();
+  }
 }
 
 /* ==========================================================================
@@ -1532,24 +1695,80 @@ function bindEvents() {
     controls.autoRotate = state.autoRotate;
   });
 
-  // Panel Toggle (especially helpful on iPhone)
-  el.btnTogglePanel.addEventListener('click', () => {
-    el.sidePanel.hidden = !el.sidePanel.hidden;
-    setTimeout(resizeRenderer, 40);
-  });
-  el.btnClosePanel.addEventListener('click', () => {
-    el.sidePanel.hidden = true;
-    setTimeout(resizeRenderer, 40);
+  // Dedicated Separate Travel List View (📋 Liste)
+  el.btnOpenList?.addEventListener('click', () => setTravelListOpen(!state.listViewOpen));
+  el.btnListBackGlobe?.addEventListener('click', () => setTravelListOpen(false));
+  el.btnListAddTrip?.addEventListener('click', () => openTripModal(null));
+
+  el.tlvCatTabs?.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-tlv-cat]');
+    if (!btn) return;
+    state.tlvCat = btn.dataset.tlvCat;
+    el.tlvCatTabs.querySelectorAll('[data-tlv-cat]').forEach((b) => b.classList.toggle('active', b === btn));
+    renderTravelListView();
   });
 
+  el.tlvSearchInput?.addEventListener('input', () => {
+    state.tlvQuery = el.tlvSearchInput.value;
+    renderTravelListView();
+  });
+
+  el.tlvSortSelect?.addEventListener('change', () => {
+    state.tlvSort = el.tlvSortSelect.value;
+    renderTravelListView();
+  });
+
+  el.tlvBody?.addEventListener('click', (ev) => {
+    const flyBtn = ev.target.closest('[data-tlv-fly]');
+    if (flyBtn) {
+      selectTrip(flyBtn.dataset.tlvFly, true, { closeOverlaysOnMobile: true });
+      return;
+    }
+    const editBtn = ev.target.closest('[data-tlv-edit]');
+    if (editBtn) {
+      const trip = state.trips.find((t) => t.id === editBtn.dataset.tlvEdit);
+      if (trip) openTripModal(trip);
+      return;
+    }
+    const delBtn = ev.target.closest('[data-tlv-del]');
+    if (delBtn) {
+      const trip = state.trips.find((t) => t.id === delBtn.dataset.tlvDel);
+      if (!trip) return;
+      state.trips = state.trips.filter((t) => t.id !== trip.id);
+      if (state.selectedTripId === trip.id) state.selectedTripId = null;
+      saveTrips();
+      refreshAllUI();
+      showToast(`🗑️ „${trip.name}“ entfernt`);
+    }
+  });
+
+  // Panel Toggle (especially helpful on iPhone)
+  const closeSidePanel = () => {
+    el.sidePanel.hidden = true;
+    syncViewButtons();
+    setTimeout(resizeRenderer, 40);
+  };
+  el.btnTogglePanel.addEventListener('click', () => {
+    if (state.listViewOpen) setTravelListOpen(false);
+    el.sidePanel.hidden = !el.sidePanel.hidden;
+    syncViewButtons();
+    setTimeout(resizeRenderer, 40);
+  });
+  el.btnClosePanel.addEventListener('click', closeSidePanel);
+  el.btnPanelBackGlobe?.addEventListener('click', closeSidePanel);
+
   // Cinema Mode
-  el.btnCinemaMode.addEventListener('click', () => setCinemaMode(true));
+  el.btnCinemaMode.addEventListener('click', () => {
+    if (state.listViewOpen) setTravelListOpen(false);
+    setCinemaMode(true);
+  });
   el.btnExitCinema.addEventListener('click', () => setCinemaMode(false));
   window.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') {
       if (state.cinemaMode) setCinemaMode(false);
       if (!el.tripModal.hidden) el.tripModal.hidden = true;
-      if (!el.backupModal.hidden) el.backupModal.hidden = true;
+      else if (!el.backupModal.hidden) el.backupModal.hidden = true;
+      else if (state.listViewOpen) setTravelListOpen(false);
     }
   });
 
@@ -1622,7 +1841,7 @@ function bindEvents() {
   el.tripList.addEventListener('click', (ev) => {
     const row = ev.target.closest('[data-trip-id]');
     if (!row) return;
-    selectTrip(row.dataset.tripId, true);
+    selectTrip(row.dataset.tripId, true, { closeOverlaysOnMobile: true });
   });
 
   el.btnCloseDetail.addEventListener('click', () => {
@@ -1699,7 +1918,13 @@ function bindEvents() {
     }
 
     updateStatsAndCounts();
-    selectTrip(id, true);
+    if (state.listViewOpen) {
+      renderTravelListView();
+      renderTripList();
+      rebuildTrips3D();
+    } else {
+      selectTrip(id, true, { closeOverlaysOnMobile: true });
+    }
     showToast(`${category === 'privat' ? '🌴' : '💼'} „${payload.name}“ auf dem Globus gespeichert ✓`);
   });
 
@@ -1768,6 +1993,10 @@ function bindEvents() {
 }
 
 function init() {
+  if (window.self !== window.top) {
+    document.body.classList.add('in-cockpit');
+  }
+
   // On mobile, start with full-screen 3D globe and side drawer closed
   if (window.innerWidth <= 960) {
     el.sidePanel.hidden = true;
@@ -1776,6 +2005,7 @@ function init() {
   initThreeScene();
   bindEvents();
   refreshAllUI();
+  syncViewButtons();
 
   updateClocks();
   setInterval(updateClocks, 1000);
