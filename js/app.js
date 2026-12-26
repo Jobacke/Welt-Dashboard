@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.2.1';
+  const APP_VERSION = '1.3.0';
   const APP_BUILD_DATE = '26.12.2026';
 
   const STORAGE = {
@@ -54,41 +54,18 @@
     {
       id: 'zeitreise-jukebox',
       title: 'Zeitreise-Jukebox',
-      domain: 'In Vorbereitung',
-      url: '',
+      domain: 'welt.vjbackhaus.de/jukebox',
+      url: './jukebox/',
+      iconImg: 'icons/jukebox-192.png',
       iconEmoji: '📻',
       category: 'zeit',
-      categoryLabel: 'Musik · Nostalgie',
+      categoryLabel: 'Musik · Vergleiche 1950–2026',
       accent: '#f5b82e',
-      status: 'planned',
-      description: 'Retro-Radio mit Jahres-Drehregler (1950–heute): Nr.-1-Hits, historische Preise, Kuriositäten & Geburtstags-Zeitreise.',
-      quickActions: []
-    },
-    {
-      id: 'zeitreise-lupe',
-      title: 'Zeitreise-Lupe',
-      domain: 'In Vorbereitung',
-      url: '',
-      iconEmoji: '🕰️',
-      category: 'zeit',
-      categoryLabel: 'Karten · Damals & Heute',
-      accent: '#fb923c',
-      status: 'planned',
-      description: 'Historische bayerische Karten (1850) vs. heutige Satellitenbilder per magischem Vorhang-Schieber & Röntgen-Lupe.',
-      quickActions: []
-    },
-    {
-      id: 'klang-cockpit',
-      title: 'Analoges Klang-Cockpit',
-      domain: 'In Vorbereitung',
-      url: '',
-      iconEmoji: '🎛️',
-      category: 'zeit',
-      categoryLabel: 'Audio · Atmosphäre',
-      accent: '#f472b6',
-      status: 'planned',
-      description: 'Haptisches Retro-Mischpult mit VU-Metern: Kaminfeuer, Regen, Alpenbach, Nachtzug & Fokus-Klänge live gemischt.',
-      quickActions: []
+      status: 'live',
+      description: 'Retro-Radio mit Jahres-Drehregler (1950–2026): Damals-vs.-Heute-Vergleiche für Preise, Wiesn-Maß, Benzin & Arbeitszeit, Kaufkraft-Rechner, Nr.-1-Hits & Zeitkapsel.',
+      quickActions: [
+        { label: '📻 Jukebox starten', url: './jukebox/' }
+      ]
     },
     {
       id: 'werkbank-3d',

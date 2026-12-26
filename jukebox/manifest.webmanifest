@@ -1,0 +1,21 @@
+{
+  "name": "Zeitreise-Jukebox · 1950–2026",
+  "short_name": "Jukebox",
+  "description": "Retro-Radio mit Jahres-Drehregler (1950–2026): Nr.-1-Hits, historische Preise, Kaufkraft-Vergleiche & Zeitkapsel.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#060913",
+  "theme_color": "#060913",
+  "icons": [
+    {
+      "src": "../icons/jukebox-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icons/jukebox-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

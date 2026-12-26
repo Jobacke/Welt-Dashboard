@@ -1,11 +1,9 @@
-# Welt-Board (`v1.2.1`)
+# Welt-Board (`v1.3.0`)
 
 Das dritte Dashboard im `vjbackhaus.de`-Ökosystem (**`welt.vjbackhaus.de`**) — neben `aufgaben.vjbackhaus.de` und `freizeit.vjbackhaus.de`.
 
 ## Enthaltene & geplante Projekte
-- **✈️ Himmel-Radar** (`radar.vjbackhaus.de`) — Live!
-- **🌍 Live-3D-Globus** (`welt.vjbackhaus.de/globus`, `v1.2.0`) — Live! (3D-Erde mit Tag/Nacht-Grenze, separater übersichtlicher Reiseliste `📋 Liste`, 45+ Dienstreisen & 19+ Privatreisen, ⚡ Blitz-Nachtrag, 3D-Flugbögen, Live-ISS & Erdbeben)
-- **📻 Zeitreise-Jukebox** — Geplant
-- **🕰️ Zeitreise-Lupe** — Geplant
-- **🎛️ Analoges Klang-Cockpit** — Geplant
+- **✈️ Himmel-Radar** (`radar.vjbackhaus.de`, `v1.0.11`) — Live!
+- **🌍 Live-3D-Globus** (`welt.vjbackhaus.de/globus`, `v1.2.0`) — Live!
+- **📻 Zeitreise-Jukebox** (`welt.vjbackhaus.de/jukebox`, `v1.0.0`) — Live! (Retro-Radio & Damals-vs.-Heute-Vergleiche 1950–2026)
 - **🔬 Hologramm-3D-Werkbank** — Geplant

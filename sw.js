@@ -1,4 +1,4 @@
-const CACHE_NAME = 'welt-board-v1.2.1';
+const CACHE_NAME = 'welt-board-v1.3.0';
 const ASSETS = [
   './',
   './index.html',
@@ -13,14 +13,22 @@ const ASSETS = [
   './icons/welt.svg',
   './icons/radar.png',
   './icons/radar.svg',
-  './icons/atlas.svg',
+  './icons/jukebox-192.png',
+  './icons/jukebox-512.png',
   './globus/',
   './globus/index.html',
   './globus/css/style.css',
   './globus/js/data.js',
   './globus/js/app.js',
   './globus/version.json',
-  './globus/manifest.webmanifest'
+  './globus/manifest.webmanifest',
+  './jukebox/',
+  './jukebox/index.html',
+  './jukebox/css/style.css',
+  './jukebox/js/data.js',
+  './jukebox/js/app.js',
+  './jukebox/version.json',
+  './jukebox/manifest.webmanifest'
 ];
 
 self.addEventListener('install', (event) => {

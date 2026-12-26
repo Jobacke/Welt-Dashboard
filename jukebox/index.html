@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#060913">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Jukebox">
+  <title>Zeitreise-Jukebox · 1950–2026 · Welt-Board</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/jukebox-192.png?v=1">
+  <link rel="apple-touch-icon" href="../icons/jukebox-192.png?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css?v=100">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Command Bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-inner">
+        <div class="brand">
+          <a href="../index.html" class="back-welt-btn" id="btnBackWelt" title="Zurück zum Welt-Board">‹ Welt</a>
+          <div class="brand-logo" aria-hidden="true">
+            <img src="../icons/jukebox-192.png?v=1" alt="" width="34" height="34">
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-line">
+              <h1>Zeitreise-Jukebox</h1>
+              <span class="version-badge" id="headerVersion" role="button" tabindex="0" title="Tippen zum Prüfen &amp; sofortigen Neuladen">v1.0.0</span>
+            </div>
+            <p class="brand-sub">Retro-Radio &amp; Vergleiche 1950–2026 · Damals vs. Heute</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="action-btn" id="btnSoundToggle" title="Sanftes Retro-Tuner-Klicken beim Drehen an/aus">
+            <span id="soundIcon">🔇</span><span class="btn-label" id="soundLabel">Ton aus</span>
+          </button>
+          <button type="button" class="action-btn" id="btnMyYear" title="Dein Geburtsjahr oder Wunschjahr speichern">
+            <span>🎂</span><span class="btn-label" id="myYearLabel">Mein Jahr</span>
+          </button>
+          <button type="button" class="action-btn primary" id="btnRandomYear" title="Zufälliges Jahr zwischen 1950 und 2026 ansteuern">
+            <span>🎲</span><span class="btn-label">Zufall</span>
+          </button>
+          <button type="button" class="action-btn icon-only" id="btnShareYear" title="Zeitreise-Vergleich für WhatsApp/Stammtisch kopieren">📋</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Studio -->
+    <main class="studio-main">
+      <!-- 1. Retro Tube Radio Tuner Deck -->
+      <section class="tuner-deck" aria-label="Retro-Jahres-Tuner">
+        <div class="tuner-top-row">
+          <div class="year-readout-box">
+            <span class="readout-kicker">ZEITREISE-JAHR</span>
+            <div class="year-big-wrap">
+              <button type="button" class="step-btn" id="btnPrevYear" aria-label="Ein Jahr zurück">◀</button>
+              <strong class="year-big" id="yearDisplay">1974</strong>
+              <button type="button" class="step-btn" id="btnNextYear" aria-label="Ein Jahr vor">▶</button>
+            </div>
+            <span class="age-badge" id="ageBadge" hidden></span>
+          </div>
+
+          <div class="compare-picker-box">
+            <span class="readout-kicker">VERGLEICHEN MIT</span>
+            <div class="compare-select-row">
+              <select id="compareYearSelect" aria-label="Vergleichsjahr wählen"></select>
+              <button type="button" class="mini-pill" id="btnCompareToday" title="Mit Heute (2026) vergleichen">Heute</button>
+            </div>
+            <span class="compare-span-hint" id="compareSpanHint">52 Jahre Unterschied</span>
+          </div>
+        </div>
+
+        <!-- Illuminated Retro Radio Frequency Scale -->
+        <div class="dial-window" aria-hidden="true">
+          <div class="dial-glow"></div>
+          <div class="dial-ticks" id="dialTicks"></div>
+          <div class="dial-needle" id="dialNeedle"></div>
+          <div class="dial-needle compare-needle" id="compareNeedle" title="Vergleichsjahr"></div>
+        </div>
+
+        <div class="slider-row">
+          <span class="slider-bound">1950</span>
+          <input type="range" id="yearSlider" min="1950" max="2026" value="1974" aria-label="Jahr von 1950 bis 2026 wählen">
+          <span class="slider-bound">2026</span>
+        </div>
+
+        <!-- Decade Preset Buttons -->
+        <div class="decade-bar" id="decadeBar" role="group" aria-label="Jahrzehnt-Schnellwahl">
+          <button type="button" class="decade-btn" data-decade="1950">50er</button>
+          <button type="button" class="decade-btn" data-decade="1960">60er</button>
+          <button type="button" class="decade-btn" data-decade="1970">70er</button>
+          <button type="button" class="decade-btn" data-decade="1980">80er</button>
+          <button type="button" class="decade-btn" data-decade="1990">90er</button>
+          <button type="button" class="decade-btn" data-decade="2000">2000er</button>
+          <button type="button" class="decade-btn" data-decade="2010">2010er</button>
+          <button type="button" class="decade-btn" data-decade="2020">2020er</button>
+        </div>
+      </section>
+
+      <!-- 2. Vinyl Jukebox Hero Card (Song of the Year) -->
+      <section class="jukebox-grid">
+        <article class="glass-card vinyl-card">
+          <div class="vinyl-left">
+            <div class="vinyl-disc spinning" id="vinylDisc" title="Klicken zum Starten/Stoppen der Schallplatte">
+              <div class="vinyl-grooves"></div>
+              <div class="vinyl-label">
+                <span id="vinylYearLbl">1974</span>
+                <small>NR. 1</small>
+              </div>
+              <div class="vinyl-spindle"></div>
+            </div>
+          </div>
+
+          <div class="vinyl-right">
+            <span class="card-kicker gold">🎵 HIT DES JAHRES <strong id="hitYearTag">1974</strong></span>
+            <h2 class="hit-title" id="hitTitle">—</h2>
+            <p class="hit-artist" id="hitArtist">—</p>
+
+            <div class="listen-links" id="listenLinks">
+              <a href="#" target="_blank" rel="noopener" class="listen-btn yt" id="btnListenYT">▶️ YouTube</a>
+              <a href="#" target="_blank" rel="noopener" class="listen-btn am" id="btnListenAM">🎵 Apple Music</a>
+              <a href="#" target="_blank" rel="noopener" class="listen-btn sp" id="btnListenSP">🎧 Spotify</a>
+            </div>
+
+            <div class="compare-song-strip" id="compareSongStrip">
+              <span>Im Vergleich (<strong id="cmpSongYear">2026</strong>):</span>
+              <strong id="cmpSongText">—</strong>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3. Fun Fact & Stammtisch Highlight -->
+        <article class="glass-card fact-card">
+          <span class="card-kicker cyan">💡 STAMMTISCH-KURIOSITÄT · <strong id="factYearTag">1974</strong></span>
+          <p class="fact-quote" id="factText">—</p>
+          <div class="chancellor-row">
+            <span>🏛️ Bundeskanzler/in:</span>
+            <strong id="chancellorText">—</strong>
+            <span class="sep">·</span>
+            <span id="cmpChancellorText">—</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- 4. Price & Purchasing Power Comparison Grid (Damals vs. Heute) -->
+      <section class="section-block" aria-label="Historischer Preis- und Arbeitszeit-Vergleich">
+        <div class="section-head">
+          <div>
+            <h2>💶 Preise &amp; echte Kaufkraft: <span id="cmpHeadA">1974</span> vs. <span id="cmpHeadB">2026</span></h2>
+            <p class="section-sub">Alle DM-Preise zum Fixkurs (1,95583) umgerechnet + echte Arbeitsminuten beim jeweiligen Durchschnitts-Bruttolohn.</p>
+          </div>
+          <span class="vpi-badge" id="vpiBadge">Kaufkraft-Faktor: —</span>
+        </div>
+
+        <div class="compare-grid" id="compareGrid"></div>
+      </section>
+
+      <!-- 5. Interactive Purchasing Power Calculator -->
+      <section class="glass-card calc-card" aria-label="Interaktiver Kaufkraft-Rechner">
+        <div class="calc-top">
+          <div>
+            <span class="card-kicker gold">🧮 KAUFKRAFT-ZEITMASCHINE</span>
+            <h3>Was war dein Geld damals wirklich wert?</h3>
+          </div>
+          <div class="calc-presets">
+            <button type="button" class="mini-pill" data-calc-amt="10">10</button>
+            <button type="button" class="mini-pill" data-calc-amt="50">50</button>
+            <button type="button" class="mini-pill" data-calc-amt="100">100</button>
+            <button type="button" class="mini-pill" data-calc-amt="1000">1.000</button>
+          </div>
+        </div>
+
+        <div class="calc-body">
+          <div class="calc-input-group">
+            <input type="number" id="calcAmount" value="100" min="1" step="any" aria-label="Betrag eingeben">
+            <span class="calc-cur" id="calcCurA">DM</span>
+            <span class="calc-in-year">im Jahr <strong id="calcYearA">1974</strong></span>
+          </div>
+
+          <div class="calc-arrow">➔</div>
+
+          <div class="calc-result-box">
+            <strong class="calc-result-val" id="calcResultVal">—</strong>
+            <span class="calc-result-sub" id="calcResultSub">entspricht der Kaufkraft in 2026</span>
+          </div>
+        </div>
+
+        <div class="calc-basket" id="calcBasket"></div>
+      </section>
+
+      <!-- 6. Time Capsule Cards (World, Cinema, Sport — Side by Side) -->
+      <section class="section-block" aria-label="Zeitkapsel Welt, Kino und Sport">
+        <div class="section-head">
+          <h2>📰 Zeitkapsel: <span id="capHeadA">1974</span> im Vergleich zu <span id="capHeadB">2026</span></h2>
+        </div>
+
+        <div class="capsule-grid">
+          <article class="glass-card cap-card">
+            <span class="card-kicker cyan">🌍 WELT &amp; TECHNIK</span>
+            <div class="cap-item primary-year">
+              <span class="cap-yr" id="capWorldYrA">1974</span>
+              <p id="capWorldA">—</p>
+            </div>
+            <div class="cap-item secondary-year">
+              <span class="cap-yr" id="capWorldYrB">2026</span>
+              <p id="capWorldB">—</p>
+            </div>
+          </article>
+
+          <article class="glass-card cap-card">
+            <span class="card-kicker gold">🎬 KINO &amp; FERNSEHEN</span>
+            <div class="cap-item primary-year">
+              <span class="cap-yr" id="capCinemaYrA">1974</span>
+              <p id="capCinemaA">—</p>
+            </div>
+            <div class="cap-item secondary-year">
+              <span class="cap-yr" id="capCinemaYrB">2026</span>
+              <p id="capCinemaB">—</p>
+            </div>
+          </article>
+
+          <article class="glass-card cap-card">
+            <span class="card-kicker green">⚽ SPORT &amp; FUSSBALL</span>
+            <div class="cap-item primary-year">
+              <span class="cap-yr" id="capSportYrA">1974</span>
+              <p id="capSportA">—</p>
+            </div>
+            <div class="cap-item secondary-year">
+              <span class="cap-yr" id="capSportYrB">2026</span>
+              <p id="capSportB">—</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Footer with Mandatory Visible Version -->
+      <footer class="statusbar" role="contentinfo">
+        <div class="status-left">
+          <span class="status-dot"></span>
+          <span>Zeitreise-Jukebox</span>
+          <span class="sep">·</span>
+          <strong id="footerVersion" role="button" tabindex="0" title="Tippen zum sofortigen Neuladen">v1.0.0</strong>
+          <span class="sep hide-sm">·</span>
+          <span class="hide-sm">77 kuratierte Jahre (1950–2026)</span>
+        </div>
+        <div class="status-right">
+          <a href="../index.html" class="footer-link" id="footerBackWelt">‹ Welt-Board</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- My Birth / Special Year Modal -->
+  <div class="modal-backdrop" id="myYearModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="myYearTitle">
+      <div class="modal-header">
+        <h2 id="myYearTitle">🎂 Mein Geburtsjahr / Wunschjahr</h2>
+        <button type="button" class="close-btn" id="btnCloseMyYear" aria-label="Schließen">×</button>
+      </div>
+      <p class="modal-desc">
+        Wenn du dein Geburtsjahr (1930–2020) speicherst, zeigt die Jukebox bei jedem Jahr sofort dein damaliges Alter an — und springt per Tipp direkt in dein Geburtsjahr (ab 1950).
+      </p>
+      <form id="myYearForm" class="modal-form">
+        <label>
+          <span>Geburtsjahr</span>
+          <input type="number" id="inputBirthYear" min="1920" max="2025" placeholder="z. B. 1960" required>
+        </label>
+        <div class="modal-actions">
+          <button type="submit" class="action-btn primary">💾 Speichern &amp; hinreisen</button>
+          <button type="button" class="action-btn" id="btnClearBirthYear">Löschen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./js/data.js?v=100"></script>
+  <script src="./js/app.js?v=100"></script>
+</body>
+</html>

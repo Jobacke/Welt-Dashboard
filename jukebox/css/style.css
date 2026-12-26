@@ -1,0 +1,1056 @@
+/* ==========================================================================
+   Zeitreise-Jukebox · Obsidian Retro-HiFi Studio (1950–2026)
+   ========================================================================== */
+
+:root {
+  --bg-base: #060913;
+  --bg-panel: rgba(13, 19, 36, 0.9);
+  --bg-card: rgba(16, 23, 42, 0.9);
+  --bg-input: rgba(7, 11, 22, 0.88);
+
+  --text-primary: #f4f6fc;
+  --text-secondary: #a5b0c8;
+  --text-muted: #6e7b98;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-highlight: rgba(255, 255, 255, 0.18);
+
+  --gold: #f5b82e;
+  --amber: #f97316;
+  --cyan: #38bdf8;
+  --green: #10b981;
+  --crimson: #ff476f;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html, body {
+  min-height: 100%;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select {
+  font-family: inherit;
+  color: inherit;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(245, 184, 46, 0.10), transparent 42%),
+    radial-gradient(circle at 86% 12%, rgba(56, 189, 248, 0.09), transparent 40%),
+    var(--bg-base);
+}
+
+/* ==========================================================================
+   Topbar
+   ========================================================================== */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(8, 12, 24, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: calc(10px + env(safe-area-inset-top)) 14px 9px;
+}
+
+body.in-cockpit .topbar {
+  padding-top: 8px;
+}
+
+body.in-cockpit #btnBackWelt {
+  display: none;
+}
+
+.topbar-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.back-welt-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(56, 189, 248, 0.14);
+  color: #bae6fd;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand-logo img {
+  display: block;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 184, 46, 0.42);
+}
+
+.brand-title-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.brand h1 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.version-badge {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #fde68a;
+  background: rgba(245, 184, 46, 0.16);
+  border: 1px solid rgba(245, 184, 46, 0.42);
+  cursor: pointer;
+}
+
+.brand-sub {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 33px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.055);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.action-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--border-highlight);
+}
+
+.action-btn.primary {
+  background: linear-gradient(135deg, rgba(245, 184, 46, 0.28), rgba(249, 115, 22, 0.22));
+  border-color: rgba(245, 184, 46, 0.55);
+  color: #fef3c7;
+}
+
+.action-btn.active {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #a7f3d0;
+}
+
+.action-btn.icon-only {
+  width: 33px;
+  padding: 0;
+}
+
+/* ==========================================================================
+   Main Container
+   ========================================================================== */
+.studio-main {
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 14px 14px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ==========================================================================
+   1. Retro Radio Tuner Deck
+   ========================================================================== */
+.tuner-deck {
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(22, 26, 44, 0.96), rgba(11, 15, 29, 0.96));
+  border: 1px solid rgba(245, 184, 46, 0.34);
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.tuner-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.readout-kicker {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.year-big-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.year-big {
+  font-family: var(--font-mono);
+  font-size: 2.55rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fde68a;
+  text-shadow: 0 0 26px rgba(245, 184, 46, 0.48);
+  letter-spacing: -0.02em;
+}
+
+.step-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 184, 46, 0.35);
+  background: rgba(245, 184, 46, 0.12);
+  color: #fde68a;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.step-btn:hover {
+  background: rgba(245, 184, 46, 0.25);
+}
+
+.age-badge {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+}
+
+.compare-picker-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.compare-select-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#compareYearSelect {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: var(--bg-input);
+  color: #bae6fd;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mini-pill {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mini-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.compare-span-hint {
+  margin-top: 5px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+/* Illuminated Analog Dial */
+.dial-window {
+  position: relative;
+  height: 54px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #0b0e18 0%, #151726 50%, #0b0e18 100%);
+  border: 1px solid rgba(245, 184, 46, 0.35);
+  box-shadow: inset 0 0 24px rgba(245, 184, 46, 0.14), inset 0 4px 10px rgba(0, 0, 0, 0.75);
+  overflow: hidden;
+  padding: 0 12px;
+}
+
+.dial-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(245, 184, 46, 0.20), transparent 72%);
+  pointer-events: none;
+}
+
+.dial-ticks {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 6px;
+}
+
+.dial-tick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: rgba(253, 230, 138, 0.75);
+}
+
+.dial-tick i {
+  display: block;
+  width: 1.5px;
+  height: 16px;
+  background: rgba(245, 184, 46, 0.6);
+}
+
+.dial-tick.minor i {
+  height: 9px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.dial-needle {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ff476f, #f5b82e);
+  box-shadow: 0 0 14px rgba(255, 71, 111, 0.9);
+  transform: translateX(-50%);
+  transition: left 0.14s ease-out;
+  pointer-events: none;
+}
+
+.dial-needle.compare-needle {
+  width: 2px;
+  background: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+  opacity: 0.75;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slider-bound {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+#yearSlider {
+  flex: 1;
+  accent-color: var(--gold);
+  height: 6px;
+  cursor: pointer;
+}
+
+.decade-bar {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.decade-btn {
+  height: 31px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.decade-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.decade-btn.active {
+  background: rgba(245, 184, 46, 0.22);
+  border-color: var(--gold);
+  color: #fef3c7;
+}
+
+/* ==========================================================================
+   2. Vinyl Hero & Fact Cards
+   ========================================================================== */
+.jukebox-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+}
+
+.glass-card {
+  border-radius: 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-kicker {
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.card-kicker.gold { color: var(--gold); }
+.card-kicker.cyan { color: var(--cyan); }
+.card-kicker.green { color: var(--green); }
+
+.vinyl-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  border-top: 2px solid var(--gold);
+}
+
+.vinyl-disc {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at center, #111 0%, #111 26%, #1c1f2b 27%, #0b0d14 29%, #1b1e29 45%, #0c0e15 47%, #1a1e2a 68%, #090b12 70%, #1c202c 100%);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.vinyl-disc.spinning {
+  animation: vinylSpin 14s linear infinite;
+}
+
+@keyframes vinylSpin {
+  to { transform: rotate(360deg); }
+}
+
+.vinyl-label {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f5b82e, #f97316);
+  color: #0b0e17;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.72rem;
+  line-height: 1.05;
+}
+
+.vinyl-label small {
+  font-size: 0.5rem;
+  letter-spacing: 0.06em;
+}
+
+.vinyl-spindle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #060913;
+}
+
+.vinyl-right {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hit-title {
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  font-weight: 800;
+  line-height: 1.18;
+}
+
+.hit-artist {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+
+.listen-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.listen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+}
+
+.listen-btn.yt { border-color: rgba(255, 71, 111, 0.45); background: rgba(255, 71, 111, 0.14); color: #fecdd3; }
+.listen-btn.am { border-color: rgba(244, 114, 182, 0.45); background: rgba(244, 114, 182, 0.14); color: #fbcfe8; }
+.listen-btn.sp { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.14); color: #a7f3d0; }
+
+.compare-song-strip {
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.fact-card {
+  justify-content: space-between;
+  border-top: 2px solid var(--cyan);
+}
+
+.fact-quote {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.chancellor-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   4. Prices & Purchasing Power Comparison Grid
+   ========================================================================== */
+.section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.section-head h2 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.section-sub {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.vpi-badge {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #bae6fd;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.cmp-card {
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cmp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cmp-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.cmp-factor {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 184, 46, 0.15);
+  color: #fde68a;
+}
+
+.cmp-vals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cmp-col {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  padding: 7px 9px;
+}
+
+.cmp-col.year-a {
+  border-left: 2.5px solid var(--gold);
+}
+
+.cmp-col.year-b {
+  border-left: 2.5px solid var(--cyan);
+}
+
+.cmp-col-yr {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text-muted);
+}
+
+.cmp-col-price {
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.cmp-col-eur {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+}
+
+.cmp-worktime {
+  font-size: 0.73rem;
+  line-height: 1.38;
+  color: var(--text-secondary);
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+}
+
+.cmp-worktime.harder {
+  background: rgba(255, 71, 111, 0.08);
+  border-color: rgba(255, 71, 111, 0.24);
+}
+
+/* ==========================================================================
+   5. Interactive Purchasing Power Calculator
+   ========================================================================== */
+.calc-card {
+  border-top: 2px solid var(--gold);
+}
+
+.calc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.calc-top h3 {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  margin-top: 2px;
+}
+
+.calc-presets {
+  display: flex;
+  gap: 5px;
+}
+
+.calc-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.calc-input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#calcAmount {
+  width: 112px;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(245, 184, 46, 0.48);
+  background: var(--bg-input);
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.calc-cur {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.calc-in-year {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.calc-arrow {
+  font-size: 1.3rem;
+  color: var(--cyan);
+}
+
+.calc-result-box {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.calc-result-val {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  color: #e0f2fe;
+}
+
+.calc-result-sub {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.calc-basket {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ==========================================================================
+   6. Time Capsule Cards
+   ========================================================================== */
+.capsule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.cap-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.cap-item.primary-year {
+  border-left: 2.5px solid var(--gold);
+}
+
+.cap-item.secondary-year {
+  border-left: 2.5px solid var(--cyan);
+  color: var(--text-secondary);
+}
+
+.cap-yr {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+/* ==========================================================================
+   Footer, Modal & Toast
+   ========================================================================== */
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 4px 4px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.status-left, .status-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+}
+
+.sep { color: var(--text-muted); }
+
+.footer-link {
+  color: var(--cyan);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(3, 5, 11, 0.78);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 18px;
+  background: #0d1326;
+  border: 1px solid var(--border-highlight);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-header h2 {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+}
+
+.close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.modal-desc {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.modal-form input {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  font-size: 0.9rem;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.modal-actions .action-btn {
+  flex: 1;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: rgba(13, 19, 36, 0.96);
+  border: 1px solid rgba(245, 184, 46, 0.55);
+  color: #fef3c7;
+  font-size: 0.79rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+}
+
+/* ==========================================================================
+   Responsive iPhone & Tablet
+   ========================================================================== */
+@media (max-width: 960px) {
+  .jukebox-grid {
+    grid-template-columns: 1fr;
+  }
+  .compare-grid,
+  .capsule-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .btn-label {
+    display: none;
+  }
+  .hide-sm {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .tuner-deck {
+    padding: 13px 13px;
+  }
+  .year-big {
+    font-size: 2.15rem;
+  }
+  .compare-picker-box {
+    align-items: flex-start;
+  }
+  .decade-bar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .vinyl-card {
+    flex-direction: column;
+    text-align: center;
+  }
+  .listen-links {
+    justify-content: center;
+  }
+  .compare-grid,
+  .capsule-grid {
+    grid-template-columns: 1fr;
+  }
+  .brand-sub {
+    display: none;
+  }
+}
