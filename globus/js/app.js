@@ -1,0 +1,1615 @@
+/* ==========================================================================
+   Live-3D-Globus · Three.js 3D Engine, Tag/Nacht-Shader, Reisen & Live-Daten
+   v1.0.0 · Integriert im Welt-Board (welt.vjbackhaus.de/globus)
+   ========================================================================== */
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const APP_VERSION = window.GLOBUS_VERSION || '1.0.0';
+const STORAGE_KEY = 'globus_trips_v1';
+const HOME = window.GLOBUS_HOME || {
+  name: 'München / Neubiberg',
+  country: 'Deutschland',
+  lat: 48.076,
+  lon: 11.671
+};
+
+const DEG2RAD = Math.PI / 180;
+const EARTH_RADIUS_KM = 6371;
+
+const TEX_DAY = 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg';
+const TEX_NIGHT = 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-night.jpg';
+
+const COLORS = {
+  dienst: 0x38bdf8,
+  privat: 0xf5b82e,
+  home: 0x10b981,
+  iss: 0xa78bfa,
+  quake: 0xff2a5c
+};
+
+/* ---- DOM References ---- */
+const el = {
+  appShell: document.getElementById('appShell'),
+  headerVersion: document.getElementById('headerVersion'),
+  footerVersion: document.getElementById('footerVersion'),
+  statsLine: document.getElementById('statsLine'),
+  btnAddTrip: document.getElementById('btnAddTrip'),
+  btnTogglePanel: document.getElementById('btnTogglePanel'),
+  btnCinemaMode: document.getElementById('btnCinemaMode'),
+  btnBackup: document.getElementById('btnBackup'),
+
+  tripFilterGroup: document.getElementById('tripFilterGroup'),
+  cntAll: document.getElementById('cntAll'),
+  cntBiz: document.getElementById('cntBiz'),
+  cntPriv: document.getElementById('cntPriv'),
+
+  btnToggleArcs: document.getElementById('btnToggleArcs'),
+  btnToggleLabels: document.getElementById('btnToggleLabels'),
+  btnToggleIss: document.getElementById('btnToggleIss'),
+  btnToggleQuakes: document.getElementById('btnToggleQuakes'),
+  btnToggleRotate: document.getElementById('btnToggleRotate'),
+
+  globeStage: document.getElementById('globeStage'),
+  canvasMount: document.getElementById('globeCanvasMount'),
+  labelsLayer: document.getElementById('labelsLayer'),
+  globeLoader: document.getElementById('globeLoader'),
+
+  wcMuc: document.getElementById('wcMuc'),
+  wcNyc: document.getElementById('wcNyc'),
+  wcTyo: document.getElementById('wcTyo'),
+  wcSyd: document.getElementById('wcSyd'),
+
+  sunTimeLabel: document.getElementById('sunTimeLabel'),
+  sunSlider: document.getElementById('sunSlider'),
+  btnSunLive: document.getElementById('btnSunLive'),
+  btnFlyHome: document.getElementById('btnFlyHome'),
+  btnFlyIss: document.getElementById('btnFlyIss'),
+
+  cinemaHud: document.getElementById('cinemaHud'),
+  cinemaClock: document.getElementById('cinemaClock'),
+  cinemaDate: document.getElementById('cinemaDate'),
+  btnExitCinema: document.getElementById('btnExitCinema'),
+
+  sidePanel: document.getElementById('sidePanel'),
+  btnClosePanel: document.getElementById('btnClosePanel'),
+  statBizCount: document.getElementById('statBizCount'),
+  statBizKm: document.getElementById('statBizKm'),
+  statPrivCount: document.getElementById('statPrivCount'),
+  statPrivKm: document.getElementById('statPrivKm'),
+  statCountries: document.getElementById('statCountries'),
+  statFarthest: document.getElementById('statFarthest'),
+
+  issChip: document.getElementById('issChip'),
+  issCoordsText: document.getElementById('issCoordsText'),
+  quakeChip: document.getElementById('quakeChip'),
+  quakeCountText: document.getElementById('quakeCountText'),
+
+  detailCard: document.getElementById('detailCard'),
+  detCat: document.getElementById('detCat'),
+  detTitle: document.getElementById('detTitle'),
+  detCountry: document.getElementById('detCountry'),
+  btnCloseDetail: document.getElementById('btnCloseDetail'),
+  detMetrics: document.getElementById('detMetrics'),
+  detNotes: document.getElementById('detNotes'),
+  btnEditTrip: document.getElementById('btnEditTrip'),
+  btnDeleteTrip: document.getElementById('btnDeleteTrip'),
+
+  tripSearchInput: document.getElementById('tripSearchInput'),
+  tripList: document.getElementById('tripList'),
+  sunMetaText: document.getElementById('sunMetaText'),
+
+  tripModal: document.getElementById('tripModal'),
+  tripModalTitle: document.getElementById('tripModalTitle'),
+  btnCloseTripModal: document.getElementById('btnCloseTripModal'),
+  geoQueryInput: document.getElementById('geoQueryInput'),
+  btnGeoSearch: document.getElementById('btnGeoSearch'),
+  geoResults: document.getElementById('geoResults'),
+  tripForm: document.getElementById('tripForm'),
+  fId: document.getElementById('fId'),
+  fName: document.getElementById('fName'),
+  fCountry: document.getElementById('fCountry'),
+  fYear: document.getElementById('fYear'),
+  fLat: document.getElementById('fLat'),
+  fLon: document.getElementById('fLon'),
+  fNotes: document.getElementById('fNotes'),
+  btnCancelTrip: document.getElementById('btnCancelTrip'),
+
+  backupModal: document.getElementById('backupModal'),
+  btnCloseBackup: document.getElementById('btnCloseBackup'),
+  btnExportTrips: document.getElementById('btnExportTrips'),
+  inputImportTrips: document.getElementById('inputImportTrips'),
+  btnClearExamples: document.getElementById('btnClearExamples'),
+  btnRestoreExamples: document.getElementById('btnRestoreExamples'),
+
+  toast: document.getElementById('toast')
+};
+
+/* ---- State ---- */
+const state = {
+  trips: loadTrips(),
+  activeFilter: 'all', // 'all' | 'dienst' | 'privat'
+  searchQuery: '',
+  selectedTripId: null,
+  showArcs: true,
+  showLabels: true,
+  showIss: true,
+  showQuakes: false,
+  autoRotate: true,
+  cinemaMode: false,
+  sunLive: true,
+  sunMinutesUtc: getNowUtcMinutes(),
+  iss: null,
+  issTrail: [],
+  quakes: []
+};
+
+/* ---- Storage & Geo Utilities ---- */
+function loadTrips() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return structuredClone(window.GLOBUS_DEFAULT_TRIPS || []);
+}
+
+function saveTrips() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.trips));
+  } catch {}
+}
+
+function getNowUtcMinutes() {
+  const now = new Date();
+  return now.getUTCHours() * 60 + now.getUTCMinutes();
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const dLat = (lat2 - lat1) * DEG2RAD;
+  const dLon = (lon2 - lon1) * DEG2RAD;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * DEG2RAD) * Math.cos(lat2 * DEG2RAD) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/**
+ * Matches Three.js SphereGeometry UV mapping:
+ * u=0 (-180°), u=0.5 (0° Greenwich -> +X), u=0.75 (+90°E -> -Z), v=1 (+90°N -> +Y).
+ */
+function latLonToVec3(lat, lon, r = 1) {
+  const polar = (90 - lat) * DEG2RAD;
+  const azim = (lon + 180) * DEG2RAD;
+  return new THREE.Vector3(
+    -r * Math.sin(polar) * Math.cos(azim),
+    r * Math.cos(polar),
+    r * Math.sin(polar) * Math.sin(azim)
+  );
+}
+
+function computeSunDirection(utcMinutes, dateRef = new Date()) {
+  const startOfYear = Date.UTC(dateRef.getUTCFullYear(), 0, 0);
+  const dayOfYear = Math.floor((dateRef.getTime() - startOfYear) / 86400000);
+  const decl = -23.44 * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10));
+  const utcHours = utcMinutes / 60;
+  let subSolarLon = (12 - utcHours) * 15;
+  while (subSolarLon > 180) subSolarLon -= 360;
+  while (subSolarLon < -180) subSolarLon += 360;
+  return {
+    vec: latLonToVec3(decl, subSolarLon, 1).normalize(),
+    decl,
+    subSolarLon
+  };
+}
+
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  el.toast.textContent = msg;
+  el.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.toast.hidden = true;
+  }, 2800);
+}
+
+function formatKm(km) {
+  return `${Math.round(km).toLocaleString('de-DE')} km`;
+}
+
+/* ==========================================================================
+   Three.js 3D Globe Scene
+   ========================================================================== */
+let scene, camera, renderer, controls;
+let earthUniforms, atmoUniforms;
+let tripsGroup, arcsGroup, issGroup, quakesGroup;
+let pinHitMeshes = [];
+let homeRingMesh = null;
+let issPulseMesh = null;
+let animFrameId = null;
+let flyAnim = null;
+let labelPool = new Map(); // id -> DOM element
+
+function createFallbackTexture(isNight) {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 32;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = isNight ? '#040814' : '#0b254a';
+  ctx.fillRect(0, 0, 64, 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function initThreeScene() {
+  const width = el.canvasMount.clientWidth || window.innerWidth;
+  const height = el.canvasMount.clientHeight || window.innerHeight;
+
+  scene = new THREE.Scene();
+
+  camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+  // Start focused nicely over Europe / Munich
+  const startPos = latLonToVec3(38, 12, 2.75);
+  camera.position.copy(startPos);
+
+  renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    powerPreference: 'high-performance'
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  el.canvasMount.appendChild(renderer.domElement);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.enablePan = false;
+  controls.minDistance = 1.38;
+  controls.maxDistance = 5.4;
+  controls.rotateSpeed = 0.65;
+  controls.zoomSpeed = 0.85;
+  controls.autoRotate = state.autoRotate;
+  controls.autoRotateSpeed = 0.35;
+
+  // Cancel smooth camera flight if user starts dragging
+  controls.addEventListener('start', () => {
+    flyAnim = null;
+  });
+
+  // Starfield background
+  buildStarfield();
+
+  // Earth with real-time Day/Night + Twilight + Specular GLSL Shader
+  const fallbackDay = createFallbackTexture(false);
+  const fallbackNight = createFallbackTexture(true);
+  const initSun = computeSunDirection(state.sunMinutesUtc);
+
+  earthUniforms = {
+    uDayMap: { value: fallbackDay },
+    uNightMap: { value: fallbackNight },
+    uSunDir: { value: initSun.vec.clone() }
+  };
+
+  const earthMat = new THREE.ShaderMaterial({
+    uniforms: earthUniforms,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vPosW;
+      void main() {
+        vUv = uv;
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vPosW = worldPos.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uDayMap;
+      uniform sampler2D uNightMap;
+      uniform vec3 uSunDir;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vPosW;
+
+      void main() {
+        vec3 N = normalize(vNormalW);
+        vec3 L = normalize(uSunDir);
+        vec3 V = normalize(cameraPosition - vPosW);
+
+        vec3 dayTex = texture2D(uDayMap, vUv).rgb;
+        vec3 nightTex = texture2D(uNightMap, vUv).rgb;
+
+        float ndotl = dot(N, L);
+        float dayFactor = smoothstep(-0.14, 0.22, ndotl);
+
+        // Diffuse daylight + soft ambient
+        float diffuse = max(ndotl, 0.0);
+        vec3 dayColor = dayTex * (0.24 + 0.92 * diffuse);
+
+        // Subtle ocean specular highlight
+        float oceanMask = smoothstep(0.02, 0.14, dayTex.b - max(dayTex.r, dayTex.g) * 0.92);
+        vec3 H = normalize(L + V);
+        float spec = pow(max(dot(N, H), 0.0), 28.0) * oceanMask * diffuse * 0.34;
+        dayColor += vec3(0.75, 0.88, 1.0) * spec;
+
+        // Night half with sparkling golden city lights
+        vec3 nightBase = dayTex * 0.055 + vec3(0.01, 0.018, 0.04);
+        vec3 cityGlow = nightTex * vec3(1.22, 0.95, 0.65) * 1.65;
+        vec3 nightColor = nightBase + cityGlow;
+
+        vec3 color = mix(nightColor, dayColor, dayFactor);
+
+        // Golden-orange twilight terminator band
+        float twilight = exp(-pow((ndotl + 0.015) * 7.8, 2.0));
+        color += vec3(0.95, 0.42, 0.14) * twilight * 0.26;
+
+        // Atmospheric Fresnel rim scattering
+        float rim = pow(1.0 - max(dot(N, V), 0.0), 3.1);
+        color += vec3(0.22, 0.62, 1.0) * rim * (0.18 + 0.42 * dayFactor);
+
+        gl_FragColor = vec4(color, 1.0);
+      }
+    `
+  });
+
+  const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), earthMat);
+  scene.add(earthMesh);
+
+  // Outer Atmospheric Halo
+  atmoUniforms = {
+    uSunDir: { value: initSun.vec.clone() }
+  };
+  const atmoMat = new THREE.ShaderMaterial({
+    uniforms: atmoUniforms,
+    side: THREE.BackSide,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vNormalW;
+      varying vec3 vPosW;
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vPosW = worldPos.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uSunDir;
+      varying vec3 vNormalW;
+      varying vec3 vPosW;
+      void main() {
+        vec3 N = normalize(vNormalW);
+        vec3 V = normalize(cameraPosition - vPosW);
+        float intensity = pow(0.66 - dot(N, V), 3.4);
+        float sunSide = smoothstep(-0.45, 0.6, dot(N, normalize(uSunDir)));
+        vec3 glowCol = mix(vec3(0.10, 0.28, 0.65), vec3(0.28, 0.72, 1.0), sunSide);
+        gl_FragColor = vec4(glowCol, clamp(intensity * (0.45 + 0.55 * sunSide), 0.0, 0.85));
+      }
+    `
+  });
+  const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(1.055, 48, 48), atmoMat);
+  scene.add(atmoMesh);
+
+  // Subtle coordinate graticule (equator + meridians)
+  buildGraticule();
+
+  // Dynamic overlay groups
+  tripsGroup = new THREE.Group();
+  arcsGroup = new THREE.Group();
+  issGroup = new THREE.Group();
+  quakesGroup = new THREE.Group();
+  scene.add(tripsGroup, arcsGroup, issGroup, quakesGroup);
+
+  // Load high-res NASA textures
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  let loadedCount = 0;
+  const onTexDone = () => {
+    loadedCount += 1;
+    if (loadedCount >= 2 && el.globeLoader) {
+      el.globeLoader.hidden = true;
+    }
+  };
+
+  loader.load(
+    TEX_DAY,
+    (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+      earthUniforms.uDayMap.value = tex;
+      onTexDone();
+    },
+    undefined,
+    onTexDone
+  );
+
+  loader.load(
+    TEX_NIGHT,
+    (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+      earthUniforms.uNightMap.value = tex;
+      onTexDone();
+    },
+    undefined,
+    onTexDone
+  );
+
+  // Safety timeout so loader never stays stuck
+  setTimeout(() => {
+    if (el.globeLoader) el.globeLoader.hidden = true;
+  }, 4500);
+
+  // Pointer click raycasting on 3D pins
+  setupPointerPicking();
+
+  // Responsive resizing
+  const ro = new ResizeObserver(() => resizeRenderer());
+  ro.observe(el.globeStage);
+  window.addEventListener('resize', resizeRenderer);
+}
+
+function buildStarfield() {
+  const starCount = 1500;
+  const positions = new Float32Array(starCount * 3);
+  const colors = new Float32Array(starCount * 3);
+
+  for (let i = 0; i < starCount; i++) {
+    const u = Math.random();
+    const v = Math.random();
+    const theta = u * 2 * Math.PI;
+    const phi = Math.acos(2 * v - 1);
+    const r = 18 + Math.random() * 24;
+
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = r * Math.cos(phi);
+    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+    const tint = 0.78 + Math.random() * 0.22;
+    colors[i * 3] = tint;
+    colors[i * 3 + 1] = tint * (0.94 + Math.random() * 0.06);
+    colors[i * 3 + 2] = 1.0;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.PointsMaterial({
+    size: 0.09,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.85,
+    sizeAttenuation: true
+  });
+  scene.add(new THREE.Points(geo, mat));
+}
+
+function buildGraticule() {
+  const mat = new THREE.LineBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.08
+  });
+  const group = new THREE.Group();
+
+  // Equator & +/-30°, +/-60°
+  [-60, -30, 0, 30, 60].forEach((lat) => {
+    const pts = [];
+    for (let lon = -180; lon <= 180; lon += 5) {
+      pts.push(latLonToVec3(lat, lon, 1.002));
+    }
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+  });
+
+  // Meridians every 45°
+  for (let lon = -180; lon < 180; lon += 45) {
+    const pts = [];
+    for (let lat = -85; lat <= 85; lat += 5) {
+      pts.push(latLonToVec3(lat, lon, 1.002));
+    }
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+  }
+  scene.add(group);
+}
+
+function resizeRenderer() {
+  if (!renderer || !camera) return;
+  const w = el.canvasMount.clientWidth || el.globeStage.clientWidth || window.innerWidth;
+  const h = el.canvasMount.clientHeight || el.globeStage.clientHeight || window.innerHeight;
+  if (w <= 0 || h <= 0) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+function setupPointerPicking() {
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let downX = 0;
+  let downY = 0;
+
+  renderer.domElement.addEventListener('pointerdown', (ev) => {
+    downX = ev.clientX;
+    downY = ev.clientY;
+  });
+
+  renderer.domElement.addEventListener('pointerup', (ev) => {
+    const moved = Math.hypot(ev.clientX - downX, ev.clientY - downY);
+    if (moved > 6) return;
+
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(pinHitMeshes, false);
+    if (hits.length > 0) {
+      const { tripId, isHome } = hits[0].object.userData;
+      if (isHome) {
+        flyToLatLon(HOME.lat, HOME.lon, 2.2);
+        showToast(`🏠 Heimatbasis: ${HOME.name}`);
+      } else if (tripId) {
+        selectTrip(tripId, true);
+      }
+    }
+  });
+}
+
+/* ---- Smooth Camera Fly-To ---- */
+function flyToLatLon(lat, lon, targetDist = 2.25) {
+  const startDir = camera.position.clone().normalize();
+  const startDist = camera.position.length();
+  const endDir = latLonToVec3(lat, lon, 1).normalize();
+
+  flyAnim = {
+    startTime: performance.now(),
+    duration: 800,
+    startDir,
+    endDir,
+    startDist,
+    endDist: Math.max(controls.minDistance + 0.1, Math.min(controls.maxDistance - 0.1, targetDist))
+  };
+}
+
+function stepCameraFlight(now) {
+  if (!flyAnim) return;
+  const raw = Math.min(1, (now - flyAnim.startTime) / flyAnim.duration);
+  const t = 1 - Math.pow(1 - raw, 3); // easeOutCubic
+
+  const dir = new THREE.Vector3().lerpVectors(flyAnim.startDir, flyAnim.endDir, t).normalize();
+  const dist = flyAnim.startDist + (flyAnim.endDist - flyAnim.startDist) * t;
+  camera.position.copy(dir.multiplyScalar(dist));
+  camera.lookAt(0, 0, 0);
+
+  if (raw >= 1) {
+    flyAnim = null;
+  }
+}
+
+/* ==========================================================================
+   3D Travel Pins, Geodesic Flight Arcs & Projected Labels
+   ========================================================================== */
+function disposeGroup(group) {
+  while (group.children.length > 0) {
+    const child = group.children.pop();
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+      else child.material.dispose();
+    }
+  }
+}
+
+function getFilteredTrips() {
+  const q = state.searchQuery.trim().toLowerCase();
+  return state.trips.filter((t) => {
+    if (state.activeFilter !== 'all' && t.category !== state.activeFilter) return false;
+    if (!q) return true;
+    const hay = `${t.name} ${t.country} ${t.year || ''} ${t.notes || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function createGeodesicArcPoints(lat1, lon1, lat2, lon2, segments = 48) {
+  const v0 = latLonToVec3(lat1, lon1, 1).normalize();
+  const v1 = latLonToVec3(lat2, lon2, 1).normalize();
+  const dot = Math.max(-1, Math.min(1, v0.dot(v1)));
+  const omega = Math.acos(dot);
+  const sinOmega = Math.sin(omega);
+
+  const distKm = haversineKm(lat1, lon1, lat2, lon2);
+  const lift = Math.min(0.42, 0.045 + (distKm / 18000) * 0.36);
+
+  const pts = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    let p;
+    if (sinOmega < 0.0001) {
+      p = v0.clone().lerp(v1, t).normalize();
+    } else {
+      const s0 = Math.sin((1 - t) * omega) / sinOmega;
+      const s1 = Math.sin(t * omega) / sinOmega;
+      p = v0.clone().multiplyScalar(s0).add(v1.clone().multiplyScalar(s1)).normalize();
+    }
+    const r = 1.004 + Math.sin(Math.PI * t) * lift;
+    pts.push(p.multiplyScalar(r));
+  }
+  return pts;
+}
+
+function buildSurfacePin({ lat, lon, color, radius = 0.017, stemHeight = 0.036, isSelected = false, userData = {} }) {
+  const group = new THREE.Group();
+  const normal = latLonToVec3(lat, lon, 1).normalize();
+  const basePos = normal.clone().multiplyScalar(1.003);
+  const tipPos = normal.clone().multiplyScalar(1.003 + (isSelected ? stemHeight * 1.45 : stemHeight));
+
+  // Stem line
+  const stemGeo = new THREE.BufferGeometry().setFromPoints([basePos, tipPos]);
+  const stemMat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: isSelected ? 1 : 0.85 });
+  group.add(new THREE.Line(stemGeo, stemMat));
+
+  // Glowing pin head
+  const headRadius = isSelected ? radius * 1.45 : radius;
+  const headMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(headRadius, 16, 16),
+    new THREE.MeshBasicMaterial({ color })
+  );
+  headMesh.position.copy(tipPos);
+  headMesh.userData = userData;
+  pinHitMeshes.push(headMesh);
+  group.add(headMesh);
+
+  // Invisible larger hit target for effortless touch/click
+  const hitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(headRadius * 2.4, 8, 8),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitMesh.position.copy(tipPos);
+  hitMesh.userData = userData;
+  pinHitMeshes.push(hitMesh);
+  group.add(hitMesh);
+
+  // Flat halo ring flush with globe surface
+  const ringGeo = new THREE.RingGeometry(headRadius * 1.05, headRadius * 1.65, 24);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: isSelected ? 0.95 : 0.6
+  });
+  const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+  ringMesh.position.copy(basePos);
+  ringMesh.lookAt(normal.clone().multiplyScalar(2));
+  group.add(ringMesh);
+
+  return { group, ringMesh };
+}
+
+function rebuildTrips3D() {
+  disposeGroup(tripsGroup);
+  disposeGroup(arcsGroup);
+  pinHitMeshes = [];
+
+  // 1. Always render Home Base (München / Neubiberg)
+  const homePin = buildSurfacePin({
+    lat: HOME.lat,
+    lon: HOME.lon,
+    color: COLORS.home,
+    radius: 0.019,
+    stemHeight: 0.032,
+    isSelected: false,
+    userData: { isHome: true }
+  });
+  homeRingMesh = homePin.ringMesh;
+  tripsGroup.add(homePin.group);
+
+  // 2. Render visible trips
+  const visibleTrips = getFilteredTrips();
+  visibleTrips.forEach((trip) => {
+    const color = trip.category === 'privat' ? COLORS.privat : COLORS.dienst;
+    const isSel = trip.id === state.selectedTripId;
+
+    const pin = buildSurfacePin({
+      lat: Number(trip.lat),
+      lon: Number(trip.lon),
+      color,
+      radius: 0.016,
+      stemHeight: 0.038,
+      isSelected: isSel,
+      userData: { tripId: trip.id }
+    });
+    tripsGroup.add(pin.group);
+
+    if (state.showArcs) {
+      const pts = createGeodesicArcPoints(HOME.lat, HOME.lon, Number(trip.lat), Number(trip.lon), 48);
+      if (isSel) {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tubeGeo = new THREE.TubeGeometry(curve, 48, 0.0055, 8, false);
+        const tubeMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+        arcsGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+      } else {
+        const arcGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        const arcMat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.62 });
+        arcsGroup.add(new THREE.Line(arcGeo, arcMat));
+      }
+    }
+  });
+
+  syncLabelPool();
+}
+
+function syncLabelPool() {
+  const desired = new Map();
+
+  // Home label
+  desired.set('__home__', {
+    text: '🏠 München',
+    cls: 'globe-label home',
+    lat: HOME.lat,
+    lon: HOME.lon,
+    r: 1.045,
+    onClick: () => {
+      flyToLatLon(HOME.lat, HOME.lon, 2.2);
+      showToast(`🏠 Heimatbasis: ${HOME.name}`);
+    }
+  });
+
+  // Visible trip labels
+  getFilteredTrips().forEach((trip) => {
+    const isPriv = trip.category === 'privat';
+    const isSel = trip.id === state.selectedTripId;
+    desired.set(trip.id, {
+      text: `${isPriv ? '🌴' : '💼'} ${trip.name}`,
+      cls: `globe-label ${isPriv ? 'priv' : 'biz'}${isSel ? ' selected' : ''}`,
+      lat: Number(trip.lat),
+      lon: Number(trip.lon),
+      r: isSel ? 1.068 : 1.048,
+      onClick: () => selectTrip(trip.id, true)
+    });
+  });
+
+  // Live ISS label
+  if (state.showIss && state.iss) {
+    desired.set('__iss__', {
+      text: '🛰️ ISS',
+      cls: 'globe-label iss',
+      lat: state.iss.latitude,
+      lon: state.iss.longitude,
+      r: 1.09,
+      onClick: () => {
+        flyToLatLon(state.iss.latitude, state.iss.longitude, 2.35);
+        showToast(`🛰️ ISS · ${Math.round(state.iss.altitude)} km Höhe · ${Math.round(state.iss.velocity).toLocaleString('de-DE')} km/h`);
+      }
+    });
+  }
+
+  // Remove stale DOM elements
+  for (const [key, entry] of labelPool.entries()) {
+    if (!desired.has(key)) {
+      entry.node.remove();
+      labelPool.delete(key);
+    }
+  }
+
+  // Create or update
+  for (const [key, cfg] of desired.entries()) {
+    let entry = labelPool.get(key);
+    if (!entry) {
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const latest = labelPool.get(key);
+        if (latest?.onClick) latest.onClick();
+      });
+      el.labelsLayer.appendChild(node);
+      entry = { node };
+      labelPool.set(key, entry);
+    }
+    entry.node.className = cfg.cls;
+    entry.node.textContent = cfg.text;
+    entry.worldPos = latLonToVec3(cfg.lat, cfg.lon, cfg.r);
+    entry.unitPos = entry.worldPos.clone().normalize();
+    entry.onClick = cfg.onClick;
+  }
+}
+
+const _projVec = new THREE.Vector3();
+const _camDir = new THREE.Vector3();
+function updateProjectedLabels() {
+  if (!state.showLabels || state.cinemaMode) {
+    el.labelsLayer.style.display = 'none';
+    return;
+  }
+  el.labelsLayer.style.display = 'block';
+
+  const w = el.globeStage.clientWidth;
+  const h = el.globeStage.clientHeight;
+  _camDir.copy(camera.position).normalize();
+
+  for (const entry of labelPool.values()) {
+    const facing = entry.unitPos.dot(_camDir);
+    if (facing < 0.14) {
+      entry.node.style.display = 'none';
+      continue;
+    }
+    _projVec.copy(entry.worldPos).project(camera);
+    if (_projVec.z > 1) {
+      entry.node.style.display = 'none';
+      continue;
+    }
+    const sx = (_projVec.x * 0.5 + 0.5) * w;
+    const sy = (-_projVec.y * 0.5 + 0.5) * h;
+
+    if (sx < -40 || sx > w + 40 || sy < -30 || sy > h + 30) {
+      entry.node.style.display = 'none';
+      continue;
+    }
+
+    entry.node.style.display = 'block';
+    entry.node.style.left = `${sx.toFixed(1)}px`;
+    entry.node.style.top = `${sy.toFixed(1)}px`;
+    entry.node.style.opacity = Math.min(1, (facing - 0.14) * 4.5).toFixed(2);
+  }
+}
+
+/* ==========================================================================
+   Live ISS & USGS Earthquakes 3D Layers
+   ========================================================================== */
+function rebuildIss3D() {
+  disposeGroup(issGroup);
+  issPulseMesh = null;
+  if (!state.showIss || !state.iss) {
+    syncLabelPool();
+    return;
+  }
+
+  const { latitude, longitude } = state.iss;
+  const surfacePos = latLonToVec3(latitude, longitude, 1.003);
+  const orbitPos = latLonToVec3(latitude, longitude, 1.072);
+
+  // Nadir tether line to Earth surface
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([surfacePos, orbitPos]);
+  issGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: COLORS.iss, transparent: true, opacity: 0.7 })));
+
+  // ISS core beacon
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.022, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xe9d5ff })
+  );
+  core.position.copy(orbitPos);
+  issGroup.add(core);
+
+  // Pulsing violet halo
+  issPulseMesh = new THREE.Mesh(
+    new THREE.RingGeometry(0.028, 0.044, 24),
+    new THREE.MeshBasicMaterial({ color: COLORS.iss, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  issPulseMesh.position.copy(orbitPos);
+  issPulseMesh.lookAt(orbitPos.clone().multiplyScalar(2));
+  issGroup.add(issPulseMesh);
+
+  // Ground footprint ring
+  const groundRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.022, 0.028, 24),
+    new THREE.MeshBasicMaterial({ color: COLORS.iss, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+  );
+  groundRing.position.copy(surfacePos);
+  groundRing.lookAt(surfacePos.clone().multiplyScalar(2));
+  issGroup.add(groundRing);
+
+  // Recent trail if we have >1 points
+  if (state.issTrail.length > 1) {
+    const trailPts = state.issTrail.map((p) => latLonToVec3(p.lat, p.lon, 1.072));
+    const trailGeo = new THREE.BufferGeometry().setFromPoints(trailPts);
+    issGroup.add(new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: COLORS.iss, transparent: true, opacity: 0.55 })));
+  }
+
+  syncLabelPool();
+}
+
+function rebuildQuakes3D() {
+  disposeGroup(quakesGroup);
+  if (!state.showQuakes || !state.quakes.length) return;
+
+  state.quakes.forEach((q) => {
+    const pos = latLonToVec3(q.lat, q.lon, 1.005);
+    const scale = Math.max(0.016, (q.mag - 3.6) * 0.018);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(scale * 0.55, scale, 20),
+      new THREE.MeshBasicMaterial({
+        color: COLORS.quake,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.82
+      })
+    );
+    ring.position.copy(pos);
+    ring.lookAt(pos.clone().multiplyScalar(2));
+    quakesGroup.add(ring);
+
+    const dot = new THREE.Mesh(
+      new THREE.SphereGeometry(scale * 0.35, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xff8fab })
+    );
+    dot.position.copy(pos);
+    quakesGroup.add(dot);
+  });
+}
+
+async function fetchIssLive() {
+  try {
+    const res = await fetch('https://api.wheretheiss.at/v1/satellites/25544', { cache: 'no-store' });
+    if (!res.ok) return;
+    const d = await res.json();
+    if (typeof d.latitude !== 'number' || typeof d.longitude !== 'number') return;
+
+    state.iss = d;
+    state.issTrail.push({ lat: d.latitude, lon: d.longitude });
+    if (state.issTrail.length > 40) state.issTrail.shift();
+
+    const dist = haversineKm(HOME.lat, HOME.lon, d.latitude, d.longitude);
+    el.issCoordsText.textContent = `${Math.round(dist).toLocaleString('de-DE')} km`;
+    rebuildIss3D();
+  } catch {
+    if (!state.iss) el.issCoordsText.textContent = 'Offline';
+  }
+}
+
+async function fetchQuakesLive() {
+  try {
+    const res = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson', { cache: 'no-store' });
+    if (!res.ok) return;
+    const json = await res.json();
+    const feats = Array.isArray(json.features) ? json.features : [];
+    state.quakes = feats
+      .map((f) => {
+        const coords = f.geometry?.coordinates || [];
+        return {
+          lon: coords[0],
+          lat: coords[1],
+          depth: coords[2],
+          mag: Number(f.properties?.mag || 4.5),
+          place: f.properties?.place || 'Unbekannt'
+        };
+      })
+      .filter((q) => Number.isFinite(q.lat) && Number.isFinite(q.lon))
+      .sort((a, b) => b.mag - a.mag);
+
+    const strongest = state.quakes[0];
+    el.quakeCountText.textContent = strongest
+      ? `${state.quakes.length} (M ${strongest.mag.toFixed(1)})`
+      : `${state.quakes.length}`;
+    rebuildQuakes3D();
+  } catch {
+    el.quakeCountText.textContent = '—';
+  }
+}
+
+/* ==========================================================================
+   Travel Cockpit UI (Separated Business vs Private)
+   ========================================================================== */
+function updateStatsAndCounts() {
+  const biz = state.trips.filter((t) => t.category === 'dienst');
+  const priv = state.trips.filter((t) => t.category === 'privat');
+
+  const bizKm = biz.reduce((acc, t) => acc + haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon)), 0);
+  const privKm = priv.reduce((acc, t) => acc + haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon)), 0);
+
+  const countries = new Set(state.trips.map((t) => (t.country || '').trim().toLowerCase()).filter(Boolean));
+  let farthest = null;
+  let farthestKm = 0;
+  state.trips.forEach((t) => {
+    const d = haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon));
+    if (d > farthestKm) {
+      farthestKm = d;
+      farthest = t;
+    }
+  });
+
+  el.cntAll.textContent = String(state.trips.length);
+  el.cntBiz.textContent = String(biz.length);
+  el.cntPriv.textContent = String(priv.length);
+
+  el.statBizCount.textContent = String(biz.length);
+  el.statBizKm.textContent = formatKm(bizKm);
+  el.statPrivCount.textContent = String(priv.length);
+  el.statPrivKm.textContent = formatKm(privKm);
+  el.statCountries.textContent = String(countries.size);
+  el.statFarthest.textContent = farthest ? `${farthest.name} (${formatKm(farthestKm)})` : '—';
+
+  el.statsLine.textContent = `${biz.length} Dienstreisen · ${priv.length} Privatreisen · ${countries.size} Länder`;
+}
+
+function renderTripList() {
+  const filtered = getFilteredTrips();
+  const biz = filtered.filter((t) => t.category === 'dienst');
+  const priv = filtered.filter((t) => t.category === 'privat');
+
+  const renderSection = (title, items) => {
+    if (!items.length) return '';
+    const rows = items
+      .map((t) => {
+        const dist = haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon));
+        const isPriv = t.category === 'privat';
+        const isSel = t.id === state.selectedTripId;
+        return `
+          <div class="trip-row ${isPriv ? 'priv' : 'biz'}${isSel ? ' selected' : ''}" data-trip-id="${escapeHtml(t.id)}">
+            <div>
+              <div class="trip-name">${escapeHtml(t.name)}</div>
+              <div class="trip-sub">${escapeHtml(t.country)}</div>
+            </div>
+            <div class="trip-right">
+              <div class="trip-dist">${formatKm(dist)}</div>
+              <div class="trip-year">${escapeHtml(t.year || '—')}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+    return `<div class="trip-group-head">${title} (${items.length})</div>${rows}`;
+  };
+
+  let html = '';
+  if (state.activeFilter === 'all' || state.activeFilter === 'dienst') {
+    html += renderSection('💼 Dienstreisen', biz);
+  }
+  if (state.activeFilter === 'all' || state.activeFilter === 'privat') {
+    html += renderSection('🌴 Privatreisen', priv);
+  }
+
+  if (!html) {
+    html = `<div class="trip-group-head" style="text-align:center; padding:18px 8px;">Keine Reiseziele gefunden — tippe oben auf „＋ Reiseziel“.</div>`;
+  }
+  el.tripList.innerHTML = html;
+}
+
+function renderDetailCard() {
+  const trip = state.trips.find((t) => t.id === state.selectedTripId);
+  if (!trip) {
+    el.detailCard.hidden = true;
+    return;
+  }
+
+  const isPriv = trip.category === 'privat';
+  const distKm = haversineKm(HOME.lat, HOME.lon, Number(trip.lat), Number(trip.lon));
+  const flightHrs = distKm / 820;
+  const flightStr = flightHrs < 1
+    ? `${Math.max(15, Math.round(flightHrs * 60))} Min. Flug`
+    : `${flightHrs.toFixed(1).replace('.', ',')} Std. Flug`;
+
+  el.detailCard.hidden = false;
+  el.detailCard.classList.toggle('priv', isPriv);
+  el.detCat.textContent = isPriv ? '🌴 Privatreise' : '💼 Dienstreise';
+  el.detCat.style.color = isPriv ? '#f5b82e' : '#38bdf8';
+  el.detTitle.textContent = trip.name;
+  el.detCountry.textContent = trip.country;
+
+  const metrics = [
+    `📏 ${formatKm(distKm)} ab München`,
+    `✈️ ca. ${flightStr}`,
+    trip.year ? `📅 ${trip.year}` : null,
+    `📍 ${Number(trip.lat).toFixed(2)}°, ${Number(trip.lon).toFixed(2)}°`
+  ].filter(Boolean);
+
+  el.detMetrics.innerHTML = metrics.map((m) => `<span class="detail-pill">${escapeHtml(m)}</span>`).join('');
+  el.detNotes.textContent = trip.notes || 'Keine Notiz hinterlegt.';
+  el.detNotes.hidden = !trip.notes;
+}
+
+function selectTrip(tripId, fly = true) {
+  const trip = state.trips.find((t) => t.id === tripId);
+  if (!trip) return;
+  state.selectedTripId = tripId;
+
+  // On narrow screens, open panel if closed so user sees detail card
+  if (window.innerWidth <= 960 && el.sidePanel.hidden) {
+    el.sidePanel.hidden = false;
+  }
+
+  renderTripList();
+  renderDetailCard();
+  rebuildTrips3D();
+
+  if (fly) {
+    const distKm = haversineKm(HOME.lat, HOME.lon, Number(trip.lat), Number(trip.lon));
+    const camDist = distKm > 4000 ? 2.45 : 1.95;
+    flyToLatLon(Number(trip.lat), Number(trip.lon), camDist);
+  }
+}
+
+function refreshAllUI() {
+  updateStatsAndCounts();
+  renderTripList();
+  renderDetailCard();
+  rebuildTrips3D();
+}
+
+/* ==========================================================================
+   Add / Edit Trip Modal & Worldwide Geocoding (Nominatim)
+   ========================================================================== */
+function openTripModal(editTrip = null) {
+  el.tripForm.reset();
+  el.geoResults.innerHTML = '';
+  el.geoResults.hidden = true;
+  el.geoQueryInput.value = '';
+
+  if (editTrip) {
+    el.tripModalTitle.textContent = '✏️ Reiseziel bearbeiten';
+    el.fId.value = editTrip.id;
+    el.fName.value = editTrip.name || '';
+    el.fCountry.value = editTrip.country || '';
+    el.fYear.value = editTrip.year || '';
+    el.fLat.value = editTrip.lat;
+    el.fLon.value = editTrip.lon;
+    el.fNotes.value = editTrip.notes || '';
+    const radio = el.tripForm.querySelector(`input[name="fCategory"][value="${editTrip.category}"]`);
+    if (radio) radio.checked = true;
+  } else {
+    el.tripModalTitle.textContent = '＋ Neues Reiseziel eintragen';
+    el.fId.value = '';
+    const defaultCat = state.activeFilter === 'privat' ? 'privat' : 'dienst';
+    const radio = el.tripForm.querySelector(`input[name="fCategory"][value="${defaultCat}"]`);
+    if (radio) radio.checked = true;
+  }
+
+  el.tripModal.hidden = false;
+  setTimeout(() => el.geoQueryInput.focus(), 60);
+}
+
+async function runGeoSearch() {
+  const q = el.geoQueryInput.value.trim();
+  if (!q) return;
+  el.btnGeoSearch.disabled = true;
+  el.btnGeoSearch.textContent = '…';
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&accept-language=de&q=${encodeURIComponent(q)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const hits = await res.json();
+    if (!Array.isArray(hits) || hits.length === 0) {
+      el.geoResults.innerHTML = '<div class="modal-desc">Keinen Ort gefunden — bitte genauer eingeben.</div>';
+      el.geoResults.hidden = false;
+      return;
+    }
+    el.geoResults.innerHTML = hits
+      .map((h, i) => `<button type="button" class="geo-hit" data-geo-idx="${i}">📍 ${escapeHtml(h.display_name)}</button>`)
+      .join('');
+    el.geoResults.hidden = false;
+
+    el.geoResults.querySelectorAll('.geo-hit').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const hit = hits[Number(btn.dataset.geoIdx)];
+        const addr = hit.address || {};
+        const shortName = addr.city || addr.town || addr.village || addr.municipality || addr.island || addr.state || hit.display_name.split(',')[0].trim();
+        const country = addr.country || hit.display_name.split(',').slice(-1)[0].trim();
+        el.fName.value = shortName;
+        el.fCountry.value = country;
+        el.fLat.value = Number(hit.lat).toFixed(4);
+        el.fLon.value = Number(hit.lon).toFixed(4);
+        el.geoResults.hidden = true;
+        showToast(`📍 ${shortName} (${country}) übernommen`);
+      });
+    });
+  } catch {
+    showToast('Ortssuche momentan nicht erreichbar');
+  } finally {
+    el.btnGeoSearch.disabled = false;
+    el.btnGeoSearch.textContent = '🔍 Suchen';
+  }
+}
+
+/* ==========================================================================
+   World Clocks, Sun Scrubber & Cinema Mode
+   ========================================================================== */
+function updateClocks() {
+  const now = new Date();
+  try {
+    el.wcMuc.textContent = now.toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+    el.wcNyc.textContent = now.toLocaleTimeString('de-DE', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit' });
+    el.wcTyo.textContent = now.toLocaleTimeString('de-DE', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
+    el.wcSyd.textContent = now.toLocaleTimeString('de-DE', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit' });
+  } catch {}
+
+  el.cinemaClock.textContent = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  el.cinemaDate.textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+
+  if (state.sunLive) {
+    state.sunMinutesUtc = getNowUtcMinutes();
+    el.sunSlider.value = String(state.sunMinutesUtc);
+    applySunDirection();
+  }
+}
+
+function applySunDirection() {
+  if (!earthUniforms) return;
+  const sun = computeSunDirection(state.sunMinutesUtc);
+  earthUniforms.uSunDir.value.copy(sun.vec);
+  atmoUniforms.uSunDir.value.copy(sun.vec);
+
+  const hh = String(Math.floor(state.sunMinutesUtc / 60)).padStart(2, '0');
+  const mm = String(state.sunMinutesUtc % 60).padStart(2, '0');
+  if (state.sunLive) {
+    el.sunTimeLabel.textContent = '☀️ Sonne: Live';
+    el.sunMetaText.textContent = `Echte Tag/Nacht-Grenze · ${hh}:${mm} UTC`;
+  } else {
+    el.sunTimeLabel.textContent = `☀️ ${hh}:${mm} UTC`;
+    el.sunMetaText.textContent = `Simulierte Sonne · ${hh}:${mm} UTC`;
+  }
+}
+
+function setCinemaMode(enabled) {
+  state.cinemaMode = enabled;
+  el.appShell.classList.toggle('cinema-mode', enabled);
+  el.cinemaHud.hidden = !enabled;
+  if (enabled) {
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.5;
+  } else {
+    controls.autoRotate = state.autoRotate;
+    controls.autoRotateSpeed = 0.35;
+  }
+  setTimeout(resizeRenderer, 40);
+}
+
+/* ==========================================================================
+   1-Tap Version Force Reload
+   ========================================================================== */
+async function forceReloadNewestVersion() {
+  showToast('🔄 Prüfe & lade neueste Version…');
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.update().catch(() => {})));
+    }
+  } catch {}
+  const u = new URL(window.location.href);
+  u.searchParams.set('reload', String(Date.now()));
+  window.location.replace(u.toString());
+}
+
+/* ==========================================================================
+   Animation Loop (Paused automatically when Tab Hidden -> 8 GB Mac friendly)
+   ========================================================================== */
+function animate(now) {
+  animFrameId = requestAnimationFrame(animate);
+  if (document.hidden) return;
+
+  stepCameraFlight(now);
+  controls.update();
+
+  // Gentle pulse for Home & ISS rings
+  const pulse = 1 + Math.sin(now * 0.004) * 0.16;
+  if (homeRingMesh) homeRingMesh.scale.set(pulse, pulse, 1);
+  if (issPulseMesh) issPulseMesh.scale.set(pulse, pulse, 1);
+
+  renderer.render(scene, camera);
+  updateProjectedLabels();
+}
+
+/* ==========================================================================
+   Event Wiring & Bootstrap
+   ========================================================================== */
+function bindEvents() {
+  el.headerVersion.textContent = `v${APP_VERSION}`;
+  el.footerVersion.textContent = `v${APP_VERSION}`;
+  el.headerVersion.addEventListener('click', forceReloadNewestVersion);
+  el.footerVersion.addEventListener('click', forceReloadNewestVersion);
+
+  // Filter Pills (Alle / Dienstreisen / Privatreisen)
+  el.tripFilterGroup.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-filter]');
+    if (!btn) return;
+    state.activeFilter = btn.dataset.filter;
+    el.tripFilterGroup.querySelectorAll('[data-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+    if (state.selectedTripId) {
+      const sel = state.trips.find((t) => t.id === state.selectedTripId);
+      if (sel && state.activeFilter !== 'all' && sel.category !== state.activeFilter) {
+        state.selectedTripId = null;
+      }
+    }
+    refreshAllUI();
+  });
+
+  // 3D Layer Toggles
+  el.btnToggleArcs.addEventListener('click', () => {
+    state.showArcs = !state.showArcs;
+    el.btnToggleArcs.classList.toggle('active', state.showArcs);
+    rebuildTrips3D();
+  });
+
+  el.btnToggleLabels.addEventListener('click', () => {
+    state.showLabels = !state.showLabels;
+    el.btnToggleLabels.classList.toggle('active', state.showLabels);
+  });
+
+  el.btnToggleIss.addEventListener('click', () => {
+    state.showIss = !state.showIss;
+    el.btnToggleIss.classList.toggle('active', state.showIss);
+    rebuildIss3D();
+  });
+
+  el.btnToggleQuakes.addEventListener('click', () => {
+    state.showQuakes = !state.showQuakes;
+    el.btnToggleQuakes.classList.toggle('active', state.showQuakes);
+    rebuildQuakes3D();
+    if (state.showQuakes && state.quakes.length > 0) {
+      showToast(`🌋 ${state.quakes.length} Erdbeben (24h, M 4.5+) eingeblendet`);
+    }
+  });
+
+  el.btnToggleRotate.addEventListener('click', () => {
+    state.autoRotate = !state.autoRotate;
+    el.btnToggleRotate.classList.toggle('active', state.autoRotate);
+    controls.autoRotate = state.autoRotate;
+  });
+
+  // Panel Toggle (especially helpful on iPhone)
+  el.btnTogglePanel.addEventListener('click', () => {
+    el.sidePanel.hidden = !el.sidePanel.hidden;
+    setTimeout(resizeRenderer, 40);
+  });
+  el.btnClosePanel.addEventListener('click', () => {
+    el.sidePanel.hidden = true;
+    setTimeout(resizeRenderer, 40);
+  });
+
+  // Cinema Mode
+  el.btnCinemaMode.addEventListener('click', () => setCinemaMode(true));
+  el.btnExitCinema.addEventListener('click', () => setCinemaMode(false));
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      if (state.cinemaMode) setCinemaMode(false);
+      if (!el.tripModal.hidden) el.tripModal.hidden = true;
+      if (!el.backupModal.hidden) el.backupModal.hidden = true;
+    }
+  });
+
+  // Sun Time Scrubber
+  el.sunSlider.addEventListener('input', () => {
+    state.sunLive = false;
+    state.sunMinutesUtc = Number(el.sunSlider.value);
+    el.btnSunLive.classList.remove('active');
+    applySunDirection();
+  });
+  el.btnSunLive.addEventListener('click', () => {
+    state.sunLive = true;
+    state.sunMinutesUtc = getNowUtcMinutes();
+    el.sunSlider.value = String(state.sunMinutesUtc);
+    el.btnSunLive.classList.add('active');
+    applySunDirection();
+    showToast('☀️ Echte Live-Sonnenposition aktiv');
+  });
+
+  // Camera Quick Buttons
+  el.btnFlyHome.addEventListener('click', () => flyToLatLon(HOME.lat, HOME.lon, 2.35));
+  const flyToIssAction = () => {
+    if (!state.iss) {
+      showToast('🛰️ ISS-Position wird geladen…');
+      return;
+    }
+    if (!state.showIss) {
+      state.showIss = true;
+      el.btnToggleIss.classList.add('active');
+      rebuildIss3D();
+    }
+    flyToLatLon(state.iss.latitude, state.iss.longitude, 2.35);
+    showToast(`🛰️ ISS über ${state.iss.latitude.toFixed(1)}°, ${state.iss.longitude.toFixed(1)}°`);
+  };
+  el.btnFlyIss.addEventListener('click', flyToIssAction);
+  el.issChip.addEventListener('click', flyToIssAction);
+
+  el.quakeChip.addEventListener('click', () => {
+    if (!state.showQuakes) {
+      state.showQuakes = true;
+      el.btnToggleQuakes.classList.add('active');
+      rebuildQuakes3D();
+    }
+    const top = state.quakes[0];
+    if (top) {
+      flyToLatLon(top.lat, top.lon, 2.25);
+      showToast(`🌋 Stärkstes Beben (24h): M ${top.mag.toFixed(1)} · ${top.place}`);
+    } else {
+      showToast('🌋 Keine Beben M 4.5+ in den letzten 24h');
+    }
+  });
+
+  // Search & Trip List Selection
+  el.tripSearchInput.addEventListener('input', () => {
+    state.searchQuery = el.tripSearchInput.value;
+    renderTripList();
+    rebuildTrips3D();
+  });
+
+  el.tripList.addEventListener('click', (ev) => {
+    const row = ev.target.closest('[data-trip-id]');
+    if (!row) return;
+    selectTrip(row.dataset.tripId, true);
+  });
+
+  el.btnCloseDetail.addEventListener('click', () => {
+    state.selectedTripId = null;
+    refreshAllUI();
+  });
+
+  el.btnEditTrip.addEventListener('click', () => {
+    const trip = state.trips.find((t) => t.id === state.selectedTripId);
+    if (trip) openTripModal(trip);
+  });
+
+  el.btnDeleteTrip.addEventListener('click', () => {
+    const trip = state.trips.find((t) => t.id === state.selectedTripId);
+    if (!trip) return;
+    state.trips = state.trips.filter((t) => t.id !== trip.id);
+    state.selectedTripId = null;
+    saveTrips();
+    refreshAllUI();
+    showToast(`🗑️ „${trip.name}“ entfernt`);
+  });
+
+  // Add / Edit Modal
+  el.btnAddTrip.addEventListener('click', () => openTripModal(null));
+  el.btnCloseTripModal.addEventListener('click', () => (el.tripModal.hidden = true));
+  el.btnCancelTrip.addEventListener('click', () => (el.tripModal.hidden = true));
+  el.btnGeoSearch.addEventListener('click', runGeoSearch);
+  el.geoQueryInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      runGeoSearch();
+    }
+  });
+
+  el.tripForm.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const category = el.tripForm.querySelector('input[name="fCategory"]:checked')?.value || 'dienst';
+    const lat = Number(el.fLat.value);
+    const lon = Number(el.fLon.value);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      showToast('Bitte gültige Koordinaten eingeben');
+      return;
+    }
+
+    const id = el.fId.value || `trip-${Date.now().toString(36)}`;
+    const payload = {
+      id,
+      name: el.fName.value.trim(),
+      country: el.fCountry.value.trim(),
+      category,
+      year: el.fYear.value.trim(),
+      lat,
+      lon,
+      notes: el.fNotes.value.trim(),
+      isExample: false
+    };
+
+    const existingIdx = state.trips.findIndex((t) => t.id === id);
+    if (existingIdx >= 0) {
+      state.trips[existingIdx] = payload;
+    } else {
+      state.trips.unshift(payload);
+    }
+
+    saveTrips();
+    el.tripModal.hidden = true;
+
+    // If current filter hides the newly saved category, switch to All
+    if (state.activeFilter !== 'all' && state.activeFilter !== category) {
+      state.activeFilter = 'all';
+      el.tripFilterGroup.querySelectorAll('[data-filter]').forEach((b) =>
+        b.classList.toggle('active', b.dataset.filter === 'all')
+      );
+    }
+
+    selectTrip(id, true);
+    showToast(`${category === 'privat' ? '🌴' : '💼'} „${payload.name}“ auf dem Globus gespeichert ✓`);
+  });
+
+  // Backup / Export / Import Modal
+  el.btnBackup.addEventListener('click', () => (el.backupModal.hidden = false));
+  el.btnCloseBackup.addEventListener('click', () => (el.backupModal.hidden = true));
+
+  el.btnExportTrips.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({ version: APP_VERSION, exportedAt: new Date().toISOString(), trips: state.trips }, null, 2)], {
+      type: 'application/json'
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `live-3d-globus-reisen-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('⬇️ JSON-Sicherung heruntergeladen');
+  });
+
+  el.inputImportTrips.addEventListener('change', async (ev) => {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed.trips) ? parsed.trips : null;
+      if (!list) throw new Error('Ungültiges Format');
+      state.trips = list.filter((t) => t && t.name && Number.isFinite(Number(t.lat)) && Number.isFinite(Number(t.lon)));
+      state.selectedTripId = null;
+      saveTrips();
+      el.backupModal.hidden = true;
+      refreshAllUI();
+      showToast(`⬆️ ${state.trips.length} Reiseziele importiert ✓`);
+    } catch {
+      showToast('Import fehlgeschlagen — ungültige JSON-Datei');
+    }
+    ev.target.value = '';
+  });
+
+  el.btnClearExamples.addEventListener('click', () => {
+    state.trips = state.trips.filter((t) => !t.isExample);
+    state.selectedTripId = null;
+    saveTrips();
+    el.backupModal.hidden = true;
+    refreshAllUI();
+    showToast('🧹 Beispiel-Reisen entfernt — bereit für deine Ziele');
+  });
+
+  el.btnRestoreExamples.addEventListener('click', () => {
+    const existingIds = new Set(state.trips.map((t) => t.id));
+    const defaults = structuredClone(window.GLOBUS_DEFAULT_TRIPS || []);
+    defaults.forEach((d) => {
+      if (!existingIds.has(d.id)) state.trips.push(d);
+    });
+    saveTrips();
+    el.backupModal.hidden = true;
+    refreshAllUI();
+    showToast('↺ Beispiel-Reisen wiederhergestellt');
+  });
+}
+
+function init() {
+  // On mobile, start with full-screen 3D globe and side drawer closed
+  if (window.innerWidth <= 960) {
+    el.sidePanel.hidden = true;
+  }
+
+  initThreeScene();
+  bindEvents();
+  refreshAllUI();
+
+  updateClocks();
+  setInterval(updateClocks, 1000);
+
+  fetchIssLive();
+  setInterval(() => {
+    if (!document.hidden) fetchIssLive();
+  }, 15000);
+
+  fetchQuakesLive();
+  setInterval(() => {
+    if (!document.hidden) fetchQuakesLive();
+  }, 300000);
+
+  animFrameId = requestAnimationFrame(animate);
+}
+
+init();

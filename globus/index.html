@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#040711">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="3D-Globus">
+  <title>Live-3D-Globus · Welt-Board</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css?v=100">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Top Command Bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-row topbar-main">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <img src="../icons/icon-192.png?v=2" alt="" width="32" height="32">
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-line">
+              <h1>Live-3D-Globus</h1>
+              <span class="version-badge" id="headerVersion" role="button" tabindex="0" title="Tippen zum Prüfen &amp; sofortigen Neuladen">v1.0.0</span>
+            </div>
+            <p class="brand-sub" id="statsLine">Echtzeit Tag/Nacht · Dienstreisen &amp; Privatreisen</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="action-btn primary" id="btnAddTrip" title="Neues Reiseziel auf dem 3D-Globus eintragen">
+            <span>＋</span><span class="btn-label">Reiseziel</span>
+          </button>
+
+          <button type="button" class="action-btn" id="btnTogglePanel" title="Reise-Cockpit ein-/ausblenden">
+            <span>🧳</span><span class="btn-label">Reisen</span>
+          </button>
+
+          <button type="button" class="action-btn" id="btnCinemaMode" title="Kino-Modus (nur die rotierende 3D-Erde mit Uhrzeit)">
+            <span>🎬</span><span class="btn-label">Kino</span>
+          </button>
+
+          <button type="button" class="action-btn icon-only" id="btnBackup" title="Reisen sichern (JSON Export / Import)">💾</button>
+        </div>
+      </div>
+
+      <!-- Filter & Live Layer Strip -->
+      <div class="topbar-row topbar-strip">
+        <div class="filter-group" id="tripFilterGroup" role="group" aria-label="Reiseziele filtern">
+          <button type="button" class="pill active" data-filter="all">🌍 Alle (<span id="cntAll">0</span>)</button>
+          <button type="button" class="pill pill-biz" data-filter="dienst">💼 Dienstreisen (<span id="cntBiz">0</span>)</button>
+          <button type="button" class="pill pill-priv" data-filter="privat">🌴 Privatreisen (<span id="cntPriv">0</span>)</button>
+        </div>
+
+        <div class="layer-group" aria-label="3D-Ebenen umschalten">
+          <button type="button" class="mini-toggle active" id="btnToggleArcs" title="3D-Reisebögen ab München an/aus">✈️ Bögen</button>
+          <button type="button" class="mini-toggle active" id="btnToggleLabels" title="Ortsnamen auf der Erdkugel an/aus">🏷️ Namen</button>
+          <button type="button" class="mini-toggle active" id="btnToggleIss" title="Live-ISS-Position anzeigen">🛰️ ISS</button>
+          <button type="button" class="mini-toggle" id="btnToggleQuakes" title="USGS Live-Erdbeben (24h, M 4.5+) anzeigen">🌋 Beben</button>
+          <button type="button" class="mini-toggle active" id="btnToggleRotate" title="Sanfte Auto-Rotation an/aus">🔄 Drehen</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 3D Stage + Travel Cockpit Drawer -->
+    <main class="stage-wrap">
+      <!-- 3D WebGL Globe Canvas -->
+      <section class="globe-stage" id="globeStage" aria-label="Interaktiver 3D-Globus">
+        <div id="globeCanvasMount" class="canvas-mount"></div>
+        <!-- Projected 3D Labels Overlay (auto-occluded on back side) -->
+        <div id="labelsLayer" class="labels-layer" aria-hidden="true"></div>
+
+        <!-- Loading Indicator -->
+        <div class="globe-loader" id="globeLoader">
+          <div class="loader-spinner"></div>
+          <span>Lade NASA-Tag- &amp; Nacht-Erde…</span>
+        </div>
+
+        <!-- World Clock HUD (Top Left of Stage) -->
+        <div class="world-clock-hud" id="worldClockHud">
+          <div class="wc-item"><span>DE</span><strong id="wcMuc">--:--</strong></div>
+          <div class="wc-item"><span>NYC</span><strong id="wcNyc">--:--</strong></div>
+          <div class="wc-item"><span>TYO</span><strong id="wcTyo">--:--</strong></div>
+          <div class="wc-item"><span>SYD</span><strong id="wcSyd">--:--</strong></div>
+        </div>
+
+        <!-- Floating Camera & Day/Night Time Scrubber (Bottom Left/Center) -->
+        <div class="stage-bottom-hud" id="stageBottomHud">
+          <div class="time-scrubber">
+            <span class="scrub-label" id="sunTimeLabel">☀️ Sonne: Live</span>
+            <input type="range" id="sunSlider" min="0" max="1439" value="720" aria-label="Tageszeit der Tag/Nacht-Grenze simulieren">
+            <button type="button" class="scrub-live-btn active" id="btnSunLive" title="Zurück zur echten Live-Sonnenposition">Live</button>
+          </div>
+          <div class="cam-quick-btns">
+            <button type="button" class="cam-btn" id="btnFlyHome" title="Nach München / Europa fliegen">🏠 Europa</button>
+            <button type="button" class="cam-btn" id="btnFlyIss" title="Zur aktuellen Position der ISS fliegen">🛰️ Zur ISS</button>
+          </div>
+        </div>
+
+        <!-- Cinema Mode Overlay (only visible in Kino-Modus) -->
+        <div class="cinema-hud" id="cinemaHud" hidden>
+          <div class="cinema-clock" id="cinemaClock">--:--:--</div>
+          <div class="cinema-date" id="cinemaDate">—</div>
+          <button type="button" class="action-btn" id="btnExitCinema">✕ Kino beenden</button>
+        </div>
+      </section>
+
+      <!-- Side Travel & Telemetry Cockpit -->
+      <aside class="side-panel" id="sidePanel" aria-label="Reiseziele und Live-Infos">
+        <div class="panel-header">
+          <h2>🧳 Meine Reiseziele</h2>
+          <button type="button" class="close-btn" id="btnClosePanel" aria-label="Panel schließen">×</button>
+        </div>
+
+        <!-- Travel Stats Summary (Separated by Business vs Private) -->
+        <div class="stats-cards">
+          <div class="stat-box biz">
+            <span class="stat-label">💼 Dienstreisen</span>
+            <strong class="stat-num" id="statBizCount">0</strong>
+            <span class="stat-sub" id="statBizKm">0 km</span>
+          </div>
+          <div class="stat-box priv">
+            <span class="stat-label">🌴 Privatreisen</span>
+            <strong class="stat-num" id="statPrivCount">0</strong>
+            <span class="stat-sub" id="statPrivKm">0 km</span>
+          </div>
+          <div class="stat-box total">
+            <span class="stat-label">🌍 Länder</span>
+            <strong class="stat-num" id="statCountries">0</strong>
+            <span class="stat-sub" id="statFarthest">—</span>
+          </div>
+        </div>
+
+        <!-- Live Space Mini-Strip (ISS + Earthquakes) -->
+        <div class="live-info-strip">
+          <div class="live-chip" id="issChip" title="Klicken zum Flug zur ISS">
+            <span>🛰️ ISS:</span>
+            <strong id="issCoordsText">lädt…</strong>
+          </div>
+          <div class="live-chip" id="quakeChip" title="USGS Live-Erdbeben (letzte 24h, M 4.5+)">
+            <span>🌋 Beben 24h:</span>
+            <strong id="quakeCountText">—</strong>
+          </div>
+        </div>
+
+        <!-- Selected Destination Detail Card -->
+        <section class="detail-card" id="detailCard" hidden>
+          <div class="detail-top">
+            <div>
+              <span class="detail-cat" id="detCat">—</span>
+              <h3 id="detTitle">—</h3>
+              <p class="detail-country" id="detCountry">—</p>
+            </div>
+            <button type="button" class="close-btn" id="btnCloseDetail" aria-label="Steckbrief schließen">×</button>
+          </div>
+          <div class="detail-metrics" id="detMetrics"></div>
+          <p class="detail-notes" id="detNotes"></p>
+          <div class="detail-actions">
+            <button type="button" class="action-btn small" id="btnEditTrip">✏️ Bearbeiten</button>
+            <button type="button" class="action-btn small danger" id="btnDeleteTrip">🗑️ Löschen</button>
+          </div>
+        </section>
+
+        <!-- Search Travel List -->
+        <div class="list-search-wrap">
+          <input type="search" id="tripSearchInput" placeholder="Reiseziel, Land oder Jahr suchen…" aria-label="Reiseziele durchsuchen">
+        </div>
+
+        <!-- Grouped Destinations List -->
+        <div class="trip-list" id="tripList"></div>
+      </aside>
+    </main>
+
+    <!-- Footer with Mandatory Visible Version -->
+    <footer class="statusbar" role="contentinfo">
+      <div class="status-left">
+        <span class="status-dot"></span>
+        <span>Live-3D-Globus</span>
+        <span class="sep">·</span>
+        <strong id="footerVersion" role="button" tabindex="0" title="Tippen zum sofortigen Neuladen">v1.0.0</strong>
+        <span class="sep hide-sm">·</span>
+        <span class="hide-sm" id="sunMetaText">Echte Tag/Nacht-Grenze aktiv</span>
+      </div>
+      <div class="status-right">
+        <a href="../index.html" class="footer-link">↗ Welt-Board</a>
+        <span class="sep hide-sm">·</span>
+        <span class="hide-sm">Ziehen = Drehen · Rad/Pinch = Zoom</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add / Edit Trip Modal -->
+  <div class="modal-backdrop" id="tripModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tripModalTitle">
+      <div class="modal-header">
+        <h2 id="tripModalTitle">＋ Neues Reiseziel eintragen</h2>
+        <button type="button" class="close-btn" id="btnCloseTripModal" aria-label="Schließen">×</button>
+      </div>
+
+      <!-- World Place Lookup -->
+      <div class="geo-lookup-row">
+        <input type="search" id="geoQueryInput" placeholder="Ort weltweit suchen (z. B. Kapstadt, Tokio, Gardasee)…">
+        <button type="button" class="action-btn primary small" id="btnGeoSearch">🔍 Suchen</button>
+      </div>
+      <div class="geo-results" id="geoResults" hidden></div>
+
+      <form id="tripForm" class="modal-form">
+        <input type="hidden" id="fId">
+
+        <div class="cat-radio-row">
+          <label class="cat-radio biz">
+            <input type="radio" name="fCategory" value="dienst" checked>
+            <span>💼 Dienstreise</span>
+          </label>
+          <label class="cat-radio priv">
+            <input type="radio" name="fCategory" value="privat">
+            <span>🌴 Privatreise</span>
+          </label>
+        </div>
+
+        <div class="two-col">
+          <label>
+            <span>Ort / Zielname</span>
+            <input type="text" id="fName" placeholder="z. B. Tokio" required>
+          </label>
+          <label>
+            <span>Land</span>
+            <input type="text" id="fCountry" placeholder="z. B. Japan" required>
+          </label>
+        </div>
+
+        <div class="three-col">
+          <label>
+            <span>Jahr(e)</span>
+            <input type="text" id="fYear" placeholder="z. B. 2023">
+          </label>
+          <label>
+            <span>Breitengrad</span>
+            <input type="number" step="0.0001" id="fLat" required placeholder="48.1351">
+          </label>
+          <label>
+            <span>Längengrad</span>
+            <input type="number" step="0.0001" id="fLon" required placeholder="11.5820">
+          </label>
+        </div>
+
+        <label>
+          <span>Erinnerung / Notiz (optional)</span>
+          <textarea id="fNotes" rows="2" placeholder="Was war besonders? Kongress, Mopped-Tour, Urlaub…"></textarea>
+        </label>
+
+        <div class="modal-actions">
+          <button type="submit" class="action-btn primary">💾 Auf dem Globus speichern</button>
+          <button type="button" class="action-btn" id="btnCancelTrip">Abbrechen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Backup / Export / Import Modal -->
+  <div class="modal-backdrop" id="backupModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+      <div class="modal-header">
+        <h2 id="backupTitle">💾 Reiseziele sichern &amp; verwalten</h2>
+        <button type="button" class="close-btn" id="btnCloseBackup" aria-label="Schließen">×</button>
+      </div>
+      <p class="modal-desc">
+        Deine Dienstreisen und Privatreisen werden automatisch in diesem Browser gespeichert. Per JSON-Export überträgst du deine komplette Weltkarte bequem zwischen Mac und iPhone.
+      </p>
+      <div class="modal-stack">
+        <button type="button" class="action-btn primary full-width" id="btnExportTrips">⬇️ Reiseziele als JSON sichern</button>
+        <label class="action-btn full-width file-btn">
+          ⬆️ JSON-Sicherung importieren
+          <input type="file" id="inputImportTrips" accept=".json,application/json" hidden>
+        </label>
+        <hr class="modal-divider">
+        <button type="button" class="action-btn danger full-width" id="btnClearExamples">🧹 Beispiel-Reisen entfernen (leer starten)</button>
+        <button type="button" class="action-btn full-width" id="btnRestoreExamples">↺ Beispiel-Reisen wiederherstellen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./js/data.js?v=100"></script>
+  <script type="module" src="./js/app.js?v=100"></script>
+</body>
+</html>

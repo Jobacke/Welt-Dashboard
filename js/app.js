@@ -5,8 +5,8 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.0.4';
-  const APP_BUILD_DATE = '25.12.2026';
+  const APP_VERSION = '1.1.0';
+  const APP_BUILD_DATE = '26.12.2026';
 
   const STORAGE = {
     theme: 'welt_board_theme',
@@ -55,15 +55,18 @@
     {
       id: 'live-globus',
       title: 'Live-3D-Globus',
-      domain: 'In Vorbereitung',
-      url: '',
+      domain: 'welt.vjbackhaus.de/globus',
+      url: './globus/',
+      iconImg: 'icons/icon-192.png',
       iconEmoji: '🌍',
       category: 'himmel',
       categoryLabel: 'Erde · 3D-Echtzeit',
       accent: '#38bdf8',
-      status: 'planned',
-      description: 'Frei drehbare 3D-Erdkugel im Weltraum mit echter Tag/Nacht-Grenze, Nachtlichtern, Live-ISS, Erdbeben & deinen Reise-Pins.',
-      quickActions: []
+      status: 'live',
+      description: 'Interaktive 3D-Erde im Weltraum mit echter Tag/Nacht-Grenze, Nachtlichtern, getrennt geführten Dienstreisen & Privatreisen mit 3D-Flugbögen, Live-ISS & Erdbeben.',
+      quickActions: [
+        { label: '🌍 3D-Globus starten', url: './globus/' }
+      ]
     },
     {
       id: 'zeitreise-jukebox',

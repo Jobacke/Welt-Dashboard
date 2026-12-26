@@ -1,6 +1,5 @@
 {
-  "version": "1.0.4",
+  "version": "1.1.0",
   "date": "2026-12-26",
-  "name": "Welt-Board",
-  "notes": "iPhone-Kopfzeile entzerrt: Board-Wechsler (Aufgaben & Freizeit) in eigener sauberer 50/50-Zeile über der Uhr ohne Überlappung"
+  "notes": "Live-3D-Globus (v1.0.0) nativ im Welt-Board aktiviert mit Tag/Nacht-Erde, Dienstreisen & Privatreisen, Live-ISS & Erdbeben"
 }
