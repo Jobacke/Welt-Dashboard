@@ -1475,6 +1475,15 @@ function bindEvents() {
   el.headerVersion.addEventListener('click', forceReloadNewestVersion);
   el.footerVersion.addEventListener('click', forceReloadNewestVersion);
 
+  const handleBackWelt = (ev) => {
+    if (window.self !== window.top) {
+      ev.preventDefault();
+      try { window.parent.postMessage({ type: 'cockpit-close' }, '*'); } catch {}
+    }
+  };
+  document.getElementById('btnBackWelt')?.addEventListener('click', handleBackWelt);
+  document.getElementById('footerBackWelt')?.addEventListener('click', handleBackWelt);
+
   // Filter Pills (Alle / Dienstreisen / Privatreisen)
   el.tripFilterGroup.addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-filter]');

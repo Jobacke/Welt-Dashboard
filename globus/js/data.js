@@ -3,7 +3,7 @@
    45 Dienstreisen (Cyan) + 19 Privatreisen (Gold, inkl. Moppedtagebuch 2025/26)
    ========================================================================== */
 
-window.GLOBUS_VERSION = '1.1.0';
+window.GLOBUS_VERSION = '1.1.1';
 window.GLOBUS_DATA_SCHEMA = 2;
 
 window.GLOBUS_HOME = {

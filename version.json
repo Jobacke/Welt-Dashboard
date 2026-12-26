@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "date": "2026-12-26",
-  "notes": "Live-3D-Globus v1.1.0 mit allen 45 Dienstreisen + 19 Privatreisen (inkl. Moppedtagebuch 2025/26), Blitz-Nachtrag & smarter 3D-Label-Entzerrung"
+  "notes": "Cockpit-Header auf iOS fixiert + postMessage-Rücksprung von Himmel-Radar (v1.0.11) & Live-3D-Globus (v1.1.1) zu Welt-Board"
 }

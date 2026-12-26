@@ -5,7 +5,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.1.1';
+  const APP_VERSION = '1.1.2';
   const APP_BUILD_DATE = '26.12.2026';
 
   const STORAGE = {
@@ -330,6 +330,7 @@
       el.cockpitExtBtn.href = target;
       el.cockpitFrame.src = target;
       el.cockpitDrawer.hidden = false;
+      document.body.style.overflow = 'hidden';
     } else {
       window.open(target, '_blank', 'noopener');
     }
@@ -492,9 +493,18 @@
     document.getElementById('meta-theme-color')?.setAttribute('content', next === 'light' ? '#f2f5fb' : '#060913');
   });
 
-  el.cockpitBackBtn.addEventListener('click', () => {
+  function closeCockpit() {
     el.cockpitDrawer.hidden = true;
     el.cockpitFrame.src = 'about:blank';
+    document.body.style.overflow = '';
+  }
+
+  el.cockpitBackBtn.addEventListener('click', closeCockpit);
+
+  window.addEventListener('message', (ev) => {
+    if (ev.data && (ev.data.type === 'cockpit-close' || ev.data.type === 'board-switch-close')) {
+      closeCockpit();
+    }
   });
 
   // Top Kosmos-Lage CTA öffnet Himmel-Radar ebenfalls direkt im nativen Web-App-Cockpit

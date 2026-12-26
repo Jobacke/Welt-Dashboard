@@ -841,6 +841,7 @@ html[data-theme="light"] .apps-sort-btn:not(.active) {
   z-index: 80;
   display: flex;
   flex-direction: column;
+  height: 100dvh;
   background: var(--bg-base);
 }
 
@@ -848,7 +849,10 @@ html[data-theme="light"] .apps-sort-btn:not(.active) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 90;
+  padding: calc(12px + env(safe-area-inset-top)) 14px 10px;
   background: var(--bg-glass);
   border-bottom: 1px solid var(--border-subtle);
 }
