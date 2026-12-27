@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css?v=120">
+  <link rel="stylesheet" href="./css/style.css?v=130">
   <script type="importmap">
     {
       "imports": {
@@ -37,7 +37,7 @@
           <div class="brand-text">
             <div class="brand-title-line">
               <h1>Live-3D-Globus</h1>
-              <span class="version-badge" id="headerVersion" role="button" tabindex="0" title="Tippen zum Prüfen &amp; sofortigen Neuladen">v1.2.0</span>
+              <span class="version-badge" id="headerVersion" role="button" tabindex="0" title="Tippen zum Prüfen &amp; sofortigen Neuladen">v1.3.0</span>
             </div>
             <p class="brand-sub" id="statsLine">Echtzeit Tag/Nacht · Dienstreisen &amp; Privatreisen</p>
           </div>
@@ -60,7 +60,11 @@
             <span>🎬</span><span class="btn-label">Kino</span>
           </button>
 
-          <button type="button" class="action-btn icon-only" id="btnBackup" title="Reisen sichern (JSON Export / Import)">💾</button>
+          <button type="button" class="action-btn cloud-sync-btn" id="btnCloudSync" title="Mac ↔ iPhone Cloud-Sync (klicken für Sofort-Sync oder Einrichtung)">
+            <span id="cloudSyncIcon">☁️</span><span class="btn-label" id="cloudSyncLabel">Sync</span>
+          </button>
+
+          <button type="button" class="action-btn icon-only" id="btnBackup" title="Cloud-Sync &amp; JSON-Sicherung">💾</button>
         </div>
       </div>
 
@@ -146,7 +150,7 @@
             <span class="stat-sub" id="statPrivKm">0 km</span>
           </div>
           <div class="stat-box total">
-            <span class="stat-label">🌍 Länder</span>
+            <span class="stat-label" id="statCountriesLabel">🌍 Länder</span>
             <strong class="stat-num" id="statCountries">0</strong>
             <span class="stat-sub" id="statFarthest">—</span>
           </div>
@@ -248,7 +252,7 @@
         <span class="status-dot"></span>
         <span>Live-3D-Globus</span>
         <span class="sep">·</span>
-        <strong id="footerVersion" role="button" tabindex="0" title="Tippen zum sofortigen Neuladen">v1.2.0</strong>
+        <strong id="footerVersion" role="button" tabindex="0" title="Tippen zum sofortigen Neuladen">v1.3.0</strong>
         <span class="sep hide-sm">·</span>
         <span class="hide-sm" id="sunMetaText">Echte Tag/Nacht-Grenze aktiv</span>
       </div>
@@ -332,12 +336,30 @@
   <div class="modal-backdrop" id="backupModal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
       <div class="modal-header">
-        <h2 id="backupTitle">💾 Reiseziele sichern &amp; verwalten</h2>
+        <h2 id="backupTitle">☁️ Cloud-Sync &amp; Sicherung</h2>
         <button type="button" class="close-btn" id="btnCloseBackup" aria-label="Schließen">×</button>
       </div>
-      <p class="modal-desc">
-        Deine Dienstreisen und Privatreisen werden automatisch in diesem Browser gespeichert. Per JSON-Export überträgst du deine komplette Weltkarte bequem zwischen Mac und iPhone.
-      </p>
+
+      <!-- Cloud-Sync Mac <-> iPhone -->
+      <div class="cloud-box">
+        <div class="cloud-box-head">
+          <strong>☁️ Automatischer Mac ↔ iPhone Sync</strong>
+          <span class="cloud-status-pill" id="cloudModalStatus">Lokal</span>
+        </div>
+        <p class="modal-desc">
+          Trage hier einmalig deine kostenlose Google-Apps-Script Web-App-URL ein, dann synchronisieren sich alle Reiseziele alle 20 Sek. vollautomatisch zwischen Mac und iPhone (verlustfreier Abgleich beim ersten Verbinden).
+        </p>
+        <form id="cloudConfigForm" class="cloud-form">
+          <input type="url" id="cloudUrlInput" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+          <div class="cloud-form-btns">
+            <button type="submit" class="action-btn primary small">💾 Verbinden &amp; Syncen</button>
+            <button type="button" class="action-btn small" id="btnCopyGasCode">📋 Script-Code kopieren</button>
+          </div>
+        </form>
+      </div>
+
+      <hr class="modal-divider">
+
       <div class="modal-stack">
         <button type="button" class="action-btn primary full-width" id="btnExportTrips">⬇️ Reiseziele als JSON sichern</button>
         <label class="action-btn full-width file-btn">
@@ -354,7 +376,7 @@
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./js/data.js?v=120"></script>
-  <script type="module" src="./js/app.js?v=120"></script>
+  <script src="./js/data.js?v=130"></script>
+  <script type="module" src="./js/app.js?v=130"></script>
 </body>
 </html>

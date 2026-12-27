@@ -6,10 +6,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const APP_VERSION = window.GLOBUS_VERSION || '1.1.0';
+const APP_VERSION = window.GLOBUS_VERSION || '1.3.0';
 const DATA_SCHEMA = window.GLOBUS_DATA_SCHEMA || 2;
 const STORAGE_KEY = 'globus_trips_v1';
 const SCHEMA_KEY = 'globus_trips_schema';
+const UPDATED_AT_KEY = 'globus_trips_updated_at_v1';
+const CLOUD_URL_KEY = 'globus_cloud_url_v1';
+const CLOUD_LAST_SYNC_KEY = 'globus_cloud_last_sync_v1';
+const DEFAULT_CLOUD_URL = '';
+const CLOUD_SYNC_TOKEN = 'GLOBUS-2026-VJBACKHAUS';
 const HOME = window.GLOBUS_HOME || {
   name: 'München / Neubiberg',
   country: 'Deutschland',
@@ -41,6 +46,9 @@ const el = {
   btnAddTrip: document.getElementById('btnAddTrip'),
   btnTogglePanel: document.getElementById('btnTogglePanel'),
   btnCinemaMode: document.getElementById('btnCinemaMode'),
+  btnCloudSync: document.getElementById('btnCloudSync'),
+  cloudSyncIcon: document.getElementById('cloudSyncIcon'),
+  cloudSyncLabel: document.getElementById('cloudSyncLabel'),
   btnBackup: document.getElementById('btnBackup'),
 
   tripFilterGroup: document.getElementById('tripFilterGroup'),
@@ -95,6 +103,7 @@ const el = {
   statBizKm: document.getElementById('statBizKm'),
   statPrivCount: document.getElementById('statPrivCount'),
   statPrivKm: document.getElementById('statPrivKm'),
+  statCountriesLabel: document.getElementById('statCountriesLabel'),
   statCountries: document.getElementById('statCountries'),
   statFarthest: document.getElementById('statFarthest'),
 
@@ -141,6 +150,10 @@ const el = {
 
   backupModal: document.getElementById('backupModal'),
   btnCloseBackup: document.getElementById('btnCloseBackup'),
+  cloudModalStatus: document.getElementById('cloudModalStatus'),
+  cloudConfigForm: document.getElementById('cloudConfigForm'),
+  cloudUrlInput: document.getElementById('cloudUrlInput'),
+  btnCopyGasCode: document.getElementById('btnCopyGasCode'),
   btnExportTrips: document.getElementById('btnExportTrips'),
   inputImportTrips: document.getElementById('inputImportTrips'),
   btnClearExamples: document.getElementById('btnClearExamples'),
@@ -203,10 +216,201 @@ function loadTrips() {
   return defaults;
 }
 
-function saveTrips() {
+function saveTrips({ pushCloud = true, updatedAt = Date.now() } = {}) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.trips));
+    localStorage.setItem(UPDATED_AT_KEY, String(updatedAt));
   } catch {}
+  if (pushCloud && getCloudUrl()) {
+    pushTripsToCloud(updatedAt);
+  }
+}
+
+/* ==========================================================================
+   Automatic 2-Way Cloud Sync (Mac <-> iPhone via Google Apps Script / Drive)
+   ========================================================================== */
+let cloudStatus = 'local'; // 'local' | 'syncing' | 'synced' | 'error'
+let cloudSyncBusy = false;
+
+function getCloudUrl() {
+  return (localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL || '').trim();
+}
+
+function updateCloudSyncUI(status, detailText = '') {
+  cloudStatus = status;
+  if (el.btnCloudSync) {
+    el.btnCloudSync.classList.remove('synced', 'syncing', 'error');
+    if (status === 'synced') {
+      el.btnCloudSync.classList.add('synced');
+      if (el.cloudSyncIcon) el.cloudSyncIcon.textContent = '☁️';
+      if (el.cloudSyncLabel) el.cloudSyncLabel.textContent = 'Sync ✓';
+    } else if (status === 'syncing') {
+      el.btnCloudSync.classList.add('syncing');
+      if (el.cloudSyncIcon) el.cloudSyncIcon.textContent = '⏳';
+      if (el.cloudSyncLabel) el.cloudSyncLabel.textContent = 'Synct…';
+    } else if (status === 'error') {
+      el.btnCloudSync.classList.add('error');
+      if (el.cloudSyncIcon) el.cloudSyncIcon.textContent = '⚠️';
+      if (el.cloudSyncLabel) el.cloudSyncLabel.textContent = 'Sync';
+    } else {
+      if (el.cloudSyncIcon) el.cloudSyncIcon.textContent = '☁️';
+      if (el.cloudSyncLabel) el.cloudSyncLabel.textContent = getCloudUrl() ? 'Sync' : 'Sync einrichten';
+    }
+  }
+  if (el.cloudModalStatus) {
+    el.cloudModalStatus.classList.toggle('synced', status === 'synced');
+    el.cloudModalStatus.textContent = detailText || (
+      status === 'synced' ? 'Aktiv ✓'
+      : status === 'syncing' ? 'Synchronisiert…'
+      : status === 'error' ? 'Verbindungsfehler'
+      : 'Noch nicht verbunden'
+    );
+  }
+}
+
+function cloudJsonp(url, timeoutMs = 12000) {
+  return new Promise((resolve, reject) => {
+    const cb = `__globusSyncCb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    const cleanup = () => {
+      clearTimeout(timer);
+      delete window[cb];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    };
+    const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, timeoutMs);
+    window[cb] = (data) => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error('jsonp_error')); };
+    script.src = `${url}&callback=${encodeURIComponent(cb)}`;
+    document.head.appendChild(script);
+  });
+}
+
+function buildCloudEndpoint(base) {
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}token=${encodeURIComponent(CLOUD_SYNC_TOKEN)}&t=${Date.now()}`;
+}
+
+function mergeTripListsLossless(cloudTrips, localTrips) {
+  const map = new Map();
+  const keyOf = (t) => `${t.category}:${String(t.name || '').trim().toLowerCase()}`;
+  (cloudTrips || []).forEach((t) => {
+    if (t && t.name && Number.isFinite(Number(t.lat)) && Number.isFinite(Number(t.lon))) {
+      map.set(keyOf(t), t);
+    }
+  });
+  (localTrips || []).forEach((t) => {
+    if (t && t.name && Number.isFinite(Number(t.lat)) && Number.isFinite(Number(t.lon))) {
+      const k = keyOf(t);
+      if (!map.has(k)) {
+        map.set(k, t);
+      }
+    }
+  });
+  return Array.from(map.values());
+}
+
+async function pushTripsToCloud(ts = Date.now()) {
+  const base = getCloudUrl();
+  if (!base) return false;
+  updateCloudSyncUI('syncing');
+  try {
+    const res = await fetch(buildCloudEndpoint(base), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ updatedAt: ts, trips: state.trips })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json || !json.ok) throw new Error(json?.error || 'Push fehlgeschlagen');
+    const finalTs = Number(json.updatedAt || ts);
+    localStorage.setItem(UPDATED_AT_KEY, String(finalTs));
+    localStorage.setItem(CLOUD_LAST_SYNC_KEY, String(finalTs));
+    const timeStr = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    updateCloudSyncUI('synced', `Sync ${timeStr} Uhr`);
+    return true;
+  } catch {
+    updateCloudSyncUI('error', 'Sync fehlgeschlagen');
+    return false;
+  }
+}
+
+async function syncTripsFromCloud(manual = false, silent = false) {
+  const base = getCloudUrl();
+  if (!base) {
+    updateCloudSyncUI('local');
+    return;
+  }
+  if (cloudSyncBusy) return;
+  cloudSyncBusy = true;
+  if (!silent) updateCloudSyncUI('syncing');
+
+  try {
+    const url = buildCloudEndpoint(base);
+    let data = null;
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok) data = await res.json();
+    } catch {}
+    if (!data) {
+      try { data = await cloudJsonp(url); } catch {}
+    }
+
+    if (!data || !data.ok || !Array.isArray(data.trips)) {
+      updateCloudSyncUI('error', 'Antwort ungültig');
+      if (manual) showToast('⚠️ Cloud-Sync momentan nicht erreichbar');
+      return;
+    }
+
+    const cloudTs = Number(data.updatedAt || 0);
+    const localTs = Number(localStorage.getItem(UPDATED_AT_KEY) || 0);
+    const lastSyncTs = Number(localStorage.getItem(CLOUD_LAST_SYNC_KEY) || 0);
+    const timeStr = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+    // Case 1: Cloud is empty -> upload our local trips (e.g. 82 trips from iPhone!)
+    if ((cloudTs === 0 || data.trips.length === 0) && state.trips.length > 0) {
+      const ok = await pushTripsToCloud(Math.max(localTs, Date.now()));
+      if (ok && manual) showToast(`☁️ ${state.trips.length} Reiseziele in die Cloud geladen ✓`);
+      return;
+    }
+
+    // Case 2: First-ever sync on this device while cloud already has trips -> lossless union merge!
+    if (lastSyncTs === 0 && state.trips.length > 0 && data.trips.length > 0) {
+      const merged = mergeTripListsLossless(data.trips, state.trips);
+      const changedVsCloud = merged.length !== data.trips.length;
+      const changedVsLocal = merged.length !== state.trips.length;
+      state.trips = merged;
+      const nextTs = Math.max(cloudTs, localTs, Date.now());
+      saveTrips({ pushCloud: false, updatedAt: nextTs });
+      localStorage.setItem(CLOUD_LAST_SYNC_KEY, String(nextTs));
+      if (changedVsLocal) refreshAllUI();
+      if (changedVsCloud) {
+        await pushTripsToCloud(nextTs);
+      } else {
+        updateCloudSyncUI('synced', `Sync ${timeStr} Uhr`);
+      }
+      if (manual) showToast(`☁️ Abgeglichen: ${state.trips.length} Reiseziele synchronisiert ✓`);
+      return;
+    }
+
+    // Case 3: Normal 2-way timestamp sync
+    if (cloudTs > localTs) {
+      state.trips = data.trips;
+      saveTrips({ pushCloud: false, updatedAt: cloudTs });
+      localStorage.setItem(CLOUD_LAST_SYNC_KEY, String(cloudTs));
+      refreshAllUI();
+      updateCloudSyncUI('synced', `Sync ${timeStr} Uhr`);
+      if (manual) showToast(`☁️ ${state.trips.length} Reiseziele aus der Cloud geladen ✓`);
+    } else if (localTs > cloudTs) {
+      const ok = await pushTripsToCloud(localTs);
+      if (ok && manual) showToast(`☁️ Lokale Änderungen gesichert (${state.trips.length} Ziele) ✓`);
+    } else {
+      localStorage.setItem(CLOUD_LAST_SYNC_KEY, String(Math.max(cloudTs, lastSyncTs)));
+      updateCloudSyncUI('synced', `Sync ${timeStr} Uhr`);
+      if (manual) showToast(`☁️ Alles aktuell (${state.trips.length} Reiseziele) ✓`);
+    }
+  } finally {
+    cloudSyncBusy = false;
+  }
 }
 
 function getNowUtcMinutes() {
@@ -1091,10 +1295,17 @@ function updateStatsAndCounts() {
   const bizKm = biz.reduce((acc, t) => acc + haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon)), 0);
   const privKm = priv.reduce((acc, t) => acc + haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon)), 0);
 
-  const countries = new Set(state.trips.map((t) => (t.country || '').trim().toLowerCase()).filter(Boolean));
+  // Country count & farthest destination strictly reflect the active category filter!
+  const activeSet = state.activeFilter === 'dienst'
+    ? biz
+    : state.activeFilter === 'privat'
+    ? priv
+    : state.trips;
+
+  const countries = new Set(activeSet.map((t) => (t.country || '').trim().toLowerCase()).filter(Boolean));
   let farthest = null;
   let farthestKm = 0;
-  state.trips.forEach((t) => {
+  activeSet.forEach((t) => {
     const d = haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon));
     if (d > farthestKm) {
       farthestKm = d;
@@ -1110,10 +1321,24 @@ function updateStatsAndCounts() {
   el.statBizKm.textContent = formatKm(bizKm);
   el.statPrivCount.textContent = String(priv.length);
   el.statPrivKm.textContent = formatKm(privKm);
+
+  if (el.statCountriesLabel) {
+    el.statCountriesLabel.textContent = state.activeFilter === 'dienst'
+      ? '💼 Länder (Dienst)'
+      : state.activeFilter === 'privat'
+      ? '🌴 Länder (Privat)'
+      : '🌍 Länder';
+  }
   el.statCountries.textContent = String(countries.size);
   el.statFarthest.textContent = farthest ? `${farthest.name} (${formatKm(farthestKm)})` : '—';
 
-  el.statsLine.textContent = `${biz.length} Dienstreisen · ${priv.length} Privatreisen · ${countries.size} Länder`;
+  if (state.activeFilter === 'dienst') {
+    el.statsLine.textContent = `${biz.length} Dienstreisen · ${countries.size} Länder`;
+  } else if (state.activeFilter === 'privat') {
+    el.statsLine.textContent = `${priv.length} Privatreisen · ${countries.size} Länder`;
+  } else {
+    el.statsLine.textContent = `${biz.length} Dienstreisen · ${priv.length} Privatreisen · ${countries.size} Länder`;
+  }
 }
 
 function renderTripList() {
@@ -1271,17 +1496,23 @@ function renderTravelListView() {
   const allPriv = state.trips.filter((t) => t.category === 'privat');
   const bizKm = allBiz.reduce((acc, t) => acc + haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon)), 0);
   const privKm = allPriv.reduce((acc, t) => acc + haversineKm(HOME.lat, HOME.lon, Number(t.lat), Number(t.lon)), 0);
-  const countries = new Set(state.trips.map((t) => (t.country || '').trim().toLowerCase()).filter(Boolean));
+  const activeListSet = state.tlvCat === 'dienst' ? allBiz : state.tlvCat === 'privat' ? allPriv : state.trips;
+  const countries = new Set(activeListSet.map((t) => (t.country || '').trim().toLowerCase()).filter(Boolean));
+  const countryLabel = state.tlvCat === 'dienst'
+    ? 'Länder (Dienst)'
+    : state.tlvCat === 'privat'
+    ? 'Länder (Privat)'
+    : 'Länder';
 
   el.tlvCntAll.textContent = String(state.trips.length);
   el.tlvCntBiz.textContent = String(allBiz.length);
   el.tlvCntPriv.textContent = String(allPriv.length);
-  el.tlvSubtitle.textContent = `${state.trips.length} Reiseziele · ${countries.size} Länder`;
+  el.tlvSubtitle.textContent = `${activeListSet.length} Reiseziele · ${countries.size} ${countryLabel}`;
 
   el.tlvStatsStrip.innerHTML = `
     <span class="tlv-stat-chip biz">💼 Dienstreisen: <strong>${allBiz.length}</strong> (${formatKm(bizKm)})</span>
     <span class="tlv-stat-chip priv">🌴 Privatreisen: <strong>${allPriv.length}</strong> (${formatKm(privKm)})</span>
-    <span class="tlv-stat-chip total">🌍 Länder: <strong>${countries.size}</strong></span>
+    <span class="tlv-stat-chip total">🌍 ${countryLabel}: <strong>${countries.size}</strong></span>
   `;
 
   const q = state.tlvQuery.trim().toLowerCase();
@@ -1928,9 +2159,53 @@ function bindEvents() {
     showToast(`${category === 'privat' ? '🌴' : '💼'} „${payload.name}“ auf dem Globus gespeichert ✓`);
   });
 
-  // Backup / Export / Import Modal
-  el.btnBackup.addEventListener('click', () => (el.backupModal.hidden = false));
+  // Backup / Cloud-Sync / Export / Import Modal
+  const openBackupModal = () => {
+    if (el.cloudUrlInput) el.cloudUrlInput.value = getCloudUrl();
+    updateCloudSyncUI(cloudStatus);
+    el.backupModal.hidden = false;
+  };
+  el.btnBackup.addEventListener('click', openBackupModal);
   el.btnCloseBackup.addEventListener('click', () => (el.backupModal.hidden = true));
+
+  el.btnCloudSync?.addEventListener('click', () => {
+    if (getCloudUrl()) {
+      syncTripsFromCloud(true, false);
+    } else {
+      openBackupModal();
+      setTimeout(() => el.cloudUrlInput?.focus(), 60);
+    }
+  });
+
+  el.cloudConfigForm?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const url = (el.cloudUrlInput?.value || '').trim();
+    if (!url) {
+      localStorage.removeItem(CLOUD_URL_KEY);
+      localStorage.removeItem(CLOUD_LAST_SYNC_KEY);
+      updateCloudSyncUI('local', 'Deaktiviert');
+      showToast('Cloud-Sync deaktiviert');
+      return;
+    }
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+      showToast('Bitte vollständige Google-Apps-Script Web-App-URL (…/exec) einfügen');
+      return;
+    }
+    localStorage.setItem(CLOUD_URL_KEY, url);
+    await syncTripsFromCloud(true, false);
+  });
+
+  el.btnCopyGasCode?.addEventListener('click', async () => {
+    try {
+      const res = await fetch(`./cloud/google-apps-script.gs?v=${Date.now()}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const code = await res.text();
+      await navigator.clipboard.writeText(code);
+      showToast('📋 Script-Code kopiert → auf script.google.com einfügen & bereitstellen!');
+    } catch {
+      showToast('Script-Datei liegt unter globus/cloud/google-apps-script.gs');
+    }
+  });
 
   el.btnExportTrips.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify({ version: APP_VERSION, exportedAt: new Date().toISOString(), trips: state.trips }, null, 2)], {
@@ -2006,6 +2281,25 @@ function init() {
   bindEvents();
   refreshAllUI();
   syncViewButtons();
+
+  updateCloudSyncUI(getCloudUrl() ? 'syncing' : 'local');
+  if (getCloudUrl()) {
+    syncTripsFromCloud(false, false);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && getCloudUrl()) syncTripsFromCloud(false, true);
+  });
+  window.addEventListener('focus', () => {
+    if (getCloudUrl()) syncTripsFromCloud(false, true);
+  });
+  window.addEventListener('online', () => {
+    if (getCloudUrl()) syncTripsFromCloud(false, true);
+  });
+  setInterval(() => {
+    if (!document.hidden && navigator.onLine !== false && getCloudUrl()) {
+      syncTripsFromCloud(false, true);
+    }
+  }, 20000);
 
   updateClocks();
   setInterval(updateClocks, 1000);

@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
-  "date": "2026-12-26",
-  "notes": "Separate übersichtliche Reiseliste (📋 Liste) mit Sortierung & 1-Tipp-Rückkehr zum 3D-Globus + iPhone-Panel- & Cockpit-Safe-Area-Fix"
+  "version": "1.3.0",
+  "date": "2026-12-27",
+  "notes": "Länder-Zähler & weitestes Ziel passen sich dynamisch an Dienstreisen/Privatreisen-Filter an + automatischer 2-Wege Cloud-Sync (Mac ↔ iPhone) eingebaut"
 }

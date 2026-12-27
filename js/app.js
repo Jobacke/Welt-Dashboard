@@ -5,8 +5,8 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.3.1';
-  const APP_BUILD_DATE = '26.12.2026';
+  const APP_VERSION = '1.3.2';
+  const APP_BUILD_DATE = '27.12.2026';
 
   const STORAGE = {
     theme: 'welt_board_theme',
