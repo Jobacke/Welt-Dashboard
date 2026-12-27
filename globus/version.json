@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "1.3.1",
   "date": "2026-12-27",
-  "notes": "Länder-Zähler & weitestes Ziel passen sich dynamisch an Dienstreisen/Privatreisen-Filter an + automatischer 2-Wege Cloud-Sync (Mac ↔ iPhone) eingebaut"
+  "notes": "Google-Apps-Script Cloud-Sync-URL fest als Standard eingebrannt (automatischer Mac ↔ iPhone Sync)"
 }

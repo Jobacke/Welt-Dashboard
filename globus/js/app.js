@@ -13,7 +13,7 @@ const SCHEMA_KEY = 'globus_trips_schema';
 const UPDATED_AT_KEY = 'globus_trips_updated_at_v1';
 const CLOUD_URL_KEY = 'globus_cloud_url_v1';
 const CLOUD_LAST_SYNC_KEY = 'globus_cloud_last_sync_v1';
-const DEFAULT_CLOUD_URL = '';
+const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbzNPs9uJq9KajHDEhX6TD54aLCliXKajoCb5EI1ieDLMIsMzjDVBRvPeaGSProAhSOQ/exec';
 const CLOUD_SYNC_TOKEN = 'GLOBUS-2026-VJBACKHAUS';
 const HOME = window.GLOBUS_HOME || {
   name: 'München / Neubiberg',
